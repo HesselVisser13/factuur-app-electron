@@ -5,6 +5,8 @@ import fs from 'fs'
 import Database from 'better-sqlite3'
 import { app } from 'electron'
 
+import { bepaalToegepasteMigraties } from './migratie-status'
+
 /** Subset van better-sqlite3's Database API die we gebruiken. */
 type SqliteDb = {
   exec: (sql: string) => unknown
@@ -70,17 +72,21 @@ export function runMigrations(): void {
       .sort()
 
     const appliedRows = db.prepare('SELECT name FROM _app_migrations').all() as MigrationRow[]
-    const applied = new Set(appliedRows.map((r) => r.name))
+    const appToegepast = appliedRows.map((r) => r.name)
 
-    // Baseline: bestaande DB zonder tracking table
-    if (applied.size === 0 && hasExistingSchema(db)) {
-      const baselineVersion = detectSchemaVersion(db, migrationFolders)
-      console.log(`[Migration] Existing database detected, baselining at: ${baselineVersion}`)
+    const applied = bepaalToegepasteMigraties({
+      folders: migrationFolders,
+      appToegepast,
+      prismaToegepast: getPrismaMigraties(db),
+      schemaVersie: hasExistingSchema(db) ? detectSchemaVersion(db, migrationFolders) : null
+    })
 
-      for (const folder of migrationFolders) {
-        db.prepare('INSERT INTO _app_migrations (name) VALUES (?)').run(folder)
-        applied.add(folder)
-        if (folder === baselineVersion) break
+    // Leg overgenomen migraties vast in onze eigen tracking
+    const nieuwBekend = [...applied].filter((name) => !appToegepast.includes(name))
+    if (nieuwBekend.length > 0) {
+      console.log(`[Migration] Already present in database: ${nieuwBekend.join(', ')}`)
+      for (const name of nieuwBekend) {
+        db.prepare('INSERT OR IGNORE INTO _app_migrations (name) VALUES (?)').run(name)
       }
     }
 
@@ -120,6 +126,18 @@ function hasExistingSchema(db: SqliteDb): boolean {
   return row.count > 0
 }
 
+/** Migraties die Prisma zelf heeft toegepast (o.a. in de meegeleverde seed.db). */
+function getPrismaMigraties(db: SqliteDb): string[] {
+  if (!tableExists(db, '_prisma_migrations')) return []
+  const rows = db
+    .prepare(
+      'SELECT migration_name AS name FROM _prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL'
+    )
+    .all() as MigrationRow[]
+  return rows.map((r) => r.name)
+}
+
+/** Terugval voor databases zonder _prisma_migrations. */
 function detectSchemaVersion(db: SqliteDb, folders: string[]): string {
   // Latest migration: Klant has 'type' column (particulier/zakelijk)
   if (columnExists(db, 'Klant', 'type')) {
