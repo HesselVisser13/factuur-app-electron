@@ -18,7 +18,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
 
       - name: Install dependencies
@@ -38,6 +38,9 @@ jobs:
       - name: Run tests
         run: npm run test
 
+      - name: Build and check seed.db
+        run: npm run build:seed
+
   build-windows:
     name: Build Windows App
     needs: quality
@@ -50,7 +53,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
 
       - name: Install dependencies
@@ -61,6 +64,7 @@ jobs:
         env:
           DATABASE_URL: 'file:./dummy.db'
 
+      # build:win bouwt seed.db eerst zelf op en stopt als dat mislukt
       - name: Build Windows .exe
         run: npm run build:win
         env:
@@ -68,6 +72,10 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           GMAIL_CLIENT_ID: ${{ secrets.GMAIL_CLIENT_ID }}
           GMAIL_CLIENT_SECRET: ${{ secrets.GMAIL_CLIENT_SECRET }}
+
+      # electron-builder waarschuwt alleen als seed.db ontbreekt; hier faalt de build
+      - name: Check packaged seed.db
+        run: npm run check:seed -- release/win-unpacked/resources/seed.db
 
       - name: Upload Release Artifacts
         uses: actions/upload-artifact@v4
