@@ -35,7 +35,6 @@ export function ProjectSelect({
         {opties.map((p) => (
           <option key={p.id} value={p.id}>
             {p.naam}
-            {p.klantNaam ? ` (${p.klantNaam})` : ''}
             {p.status === 'afgerond' ? ' – afgerond' : ''}
           </option>
         ))}

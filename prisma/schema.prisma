@@ -282,6 +282,8 @@ model Project {
   omschrijving  String?
   status        String       @default("actief") // "actief" | "afgerond"
 
+  // Ongebruikt: de klant staat al op de factuur/offerte. Bewust niet verwijderd,
+  // omdat SQLite daarvoor deze tabel opnieuw zou moeten opbouwen.
   klantId       Int?
   klant         Klant?       @relation(fields: [klantId], references: [id], onDelete: SetNull)
 

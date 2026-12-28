@@ -21,7 +21,7 @@ export function ProjectenTabel({ projecten, toonExcl }: Props) {
       <table className="w-full text-sm">
         <thead className="bg-gray-50 text-gray-600 uppercase text-xs">
           <tr>
-            {['Project', 'Klant', 'Status'].map((kop) => (
+            {['Project', 'Status'].map((kop) => (
               <th key={kop} scope="col" className="text-left px-4 py-3">
                 {kop}
               </th>
@@ -41,7 +41,6 @@ export function ProjectenTabel({ projecten, toonExcl }: Props) {
                   {p.naam}
                 </Link>
               </td>
-              <td className="px-4 py-3 text-gray-600">{p.klantNaam ?? '-'}</td>
               <td className="px-4 py-3">
                 <ProjectStatusBadge status={p.status} />
               </td>

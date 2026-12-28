@@ -191,8 +191,7 @@ export type ProjectStatus = z.infer<typeof ProjectStatusSchema>
 export const ProjectInputSchema = z.object({
   naam: z.string().trim().min(1, 'Naam is verplicht').max(100, 'Maximaal 100 tekens'),
   omschrijving: optionalString(1000),
-  status: ProjectStatusSchema,
-  klantId: z.number().int().positive().nullable().optional()
+  status: ProjectStatusSchema
 })
 
 export const ProjectUpdateSchema = ProjectInputSchema.extend({

@@ -223,8 +223,6 @@ export interface Project {
   naam: string
   omschrijving: string | null
   status: ProjectStatus
-  klantId: number | null
-  klantNaam: string | null
   createdAt: string
   updatedAt: string
 }

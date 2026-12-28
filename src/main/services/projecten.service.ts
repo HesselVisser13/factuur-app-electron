@@ -1,6 +1,6 @@
 // src/main/services/projecten.service.ts
 
-import type { Prisma } from '../../generated/prisma/client'
+import type { Prisma, Project as ProjectRow } from '../../generated/prisma/client'
 import { klantDisplayNaam } from '../../shared/klant-utils'
 import {
   KoppelSoortSchema,
@@ -17,16 +17,12 @@ import { log } from '../logger'
 
 import { berekenProjectResultaat } from './project-resultaat'
 
-type ProjectRow = Prisma.ProjectGetPayload<{ include: { klant: true } }>
-
 function serializeProject(p: ProjectRow): Project {
   return {
     id: p.id,
     naam: p.naam,
     omschrijving: p.omschrijving,
     status: p.status as Project['status'],
-    klantId: p.klantId,
-    klantNaam: p.klant ? klantDisplayNaam(p.klant) : null,
     createdAt: p.createdAt.toISOString(),
     updatedAt: p.updatedAt.toISOString()
   }
@@ -36,8 +32,7 @@ function toData(input: ProjectInput) {
   return {
     naam: input.naam,
     omschrijving: input.omschrijving || null,
-    status: input.status,
-    klantId: input.klantId ?? null
+    status: input.status
   }
 }
 
@@ -72,7 +67,6 @@ export class ProjectenService {
     const prisma = getDatabase()
     const rows = await prisma.project.findMany({
       include: {
-        klant: true,
         facturen: { select: { status: true, totaalExcl: true, totaalIncl: true } },
         transacties: { select: { type: true, bedragExcl: true, bedragIncl: true } }
       },
@@ -90,7 +84,6 @@ export class ProjectenService {
     const p = await prisma.project.findUnique({
       where: { id },
       include: {
-        klant: true,
         facturen: { include: { klant: true }, orderBy: { datum: 'desc' } },
         offertes: { include: { klant: true }, orderBy: { datum: 'desc' } },
         transacties: { where: { type: 'uitgave' }, orderBy: { datum: 'desc' } }
@@ -133,7 +126,7 @@ export class ProjectenService {
   /** Maakt een project aan en koppelt in één transactie de gekozen items. */
   async create(input: ProjectCreate): Promise<Project> {
     const row = await getDatabase().$transaction(async (tx) => {
-      const project = await tx.project.create({ data: toData(input), include: { klant: true } })
+      const project = await tx.project.create({ data: toData(input) })
       for (const soort of KoppelSoortSchema.options) {
         const ids = input.koppelingen?.[soort] ?? []
         if (ids.length > 0) await koppelItems(tx, { soort, ids, projectId: project.id })
@@ -147,8 +140,7 @@ export class ProjectenService {
   async update(input: ProjectUpdate): Promise<Project> {
     const row = await getDatabase().project.update({
       where: { id: input.id },
-      data: toData(input),
-      include: { klant: true }
+      data: toData(input)
     })
     log.info(`[projecten] Bijgewerkt: id ${row.id}`)
     return serializeProject(row)

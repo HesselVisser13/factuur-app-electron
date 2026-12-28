@@ -6,23 +6,20 @@ import FocusLock from 'react-focus-lock'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 
-import { klantenApi, projectenApi } from '@renderer/api'
+import { projectenApi } from '@renderer/api'
 import { FormError } from '@renderer/components/FormError'
 import { useToast } from '@renderer/components/Toast'
-import { useApi } from '@renderer/hooks/useApi'
 import { useLocalStorage } from '@renderer/hooks/useLocalStorage'
 import { inputClasses } from '@renderer/utils/inputClasses'
-import { klantDisplayNaam } from '@shared/klant-utils'
 import { ProjectStatusSchema, type Koppelingen, type ProjectInput } from '@shared/schemas'
-import type { Klant, Project } from '@shared/types'
+import type { Project } from '@shared/types'
 
 import { KoppelSectie } from './KoppelSectie'
 
 const ProjectFormSchema = z.object({
   naam: z.string().trim().min(1, 'Naam is verplicht').max(100, 'Max 100 tekens'),
   omschrijving: z.string().trim().max(1000, 'Max 1000 tekens'),
-  status: ProjectStatusSchema,
-  klantId: z.string()
+  status: ProjectStatusSchema
 })
 
 type ProjectFormValues = z.infer<typeof ProjectFormSchema>
@@ -41,7 +38,6 @@ export function ProjectModal({ project, onClose, onSaved }: Props) {
     offerte: [],
     uitgave: []
   })
-  const { data: klanten, error: klantenError } = useApi<Klant[]>(() => klantenApi.getAll(), [])
 
   const {
     register,
@@ -52,8 +48,7 @@ export function ProjectModal({ project, onClose, onSaved }: Props) {
     defaultValues: {
       naam: project?.naam ?? '',
       omschrijving: project?.omschrijving ?? '',
-      status: project?.status ?? 'actief',
-      klantId: project?.klantId ? String(project.klantId) : ''
+      status: project?.status ?? 'actief'
     },
     mode: 'onBlur'
   })
@@ -70,8 +65,7 @@ export function ProjectModal({ project, onClose, onSaved }: Props) {
     const input: ProjectInput = {
       naam: values.naam,
       omschrijving: values.omschrijving || undefined,
-      status: values.status,
-      klantId: values.klantId ? parseInt(values.klantId, 10) : null
+      status: values.status
     }
     try {
       let opgeslagen: Project
@@ -121,24 +115,6 @@ export function ProjectModal({ project, onClose, onSaved }: Props) {
               />
               <FormError message={errors.naam?.message} />
             </div>
-
-            {/* Pas tonen als de klanten geladen zijn, anders verliest de select zijn waarde */}
-            {klanten && (
-              <div>
-                <label htmlFor="p-klant" className="block text-sm font-medium text-gray-600 mb-1">
-                  Klant (optioneel)
-                </label>
-                <select id="p-klant" {...register('klantId')} className={inputClasses(false)}>
-                  <option value="">-- Geen klant --</option>
-                  {klanten.map((k) => (
-                    <option key={k.id} value={k.id}>
-                      {klantDisplayNaam(k)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-            <FormError message={klantenError ?? undefined} />
 
             <div>
               <label htmlFor="p-status" className="block text-sm font-medium text-gray-600 mb-1">

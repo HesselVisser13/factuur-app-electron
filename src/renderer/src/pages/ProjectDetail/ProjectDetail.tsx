@@ -114,7 +114,6 @@ export function ProjectDetail() {
             {project.naam}
             <ProjectStatusBadge status={project.status} />
           </h1>
-          {project.klantNaam && <p className="text-sm text-gray-600 mt-1">{project.klantNaam}</p>}
           {project.omschrijving && (
             <p className="text-sm text-gray-600 mt-2 whitespace-pre-line">{project.omschrijving}</p>
           )}
