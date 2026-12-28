@@ -46,6 +46,7 @@ describe('RegelFormSchema', () => {
 describe('FactuurFormSchema', () => {
   const validForm = {
     klantId: 1,
+    projectId: null,
     datum: '2025-01-01',
     vervalDatum: '2025-01-15',
     referentie: '',

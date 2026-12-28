@@ -13,6 +13,8 @@ import { Facturen } from './pages/Facturen'
 import { FactuurFormulier } from './pages/FactuurFormulier'
 import { Cashflow } from './pages/Cashflow'
 import { Belasting } from './pages/Belasting'
+import { Projecten } from './pages/Projecten'
+import { ProjectDetail } from './pages/ProjectDetail'
 import { Offertes } from './pages/Offertes'
 import { OfferteFormulier } from './pages/OfferteFormulier'
 
@@ -30,6 +32,8 @@ export default function App() {
                 <Route path="/btw-aangifte" element={<BtwAangifte />} />
                 <Route path="/instellingen" element={<Instellingen />} />
                 <Route path="/klanten" element={<Klanten />} />
+                <Route path="/projecten" element={<Projecten />} />
+                <Route path="/projecten/:id" element={<ProjectDetail />} />
                 <Route path="/offertes" element={<Offertes />} />
                 <Route path="/offertes/nieuw" element={<OfferteFormulier />} />
                 <Route path="/offertes/:id" element={<OfferteFormulier />} />

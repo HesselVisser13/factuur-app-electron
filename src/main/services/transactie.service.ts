@@ -4,6 +4,11 @@ import { getDatabase } from '../db/client'
 import { berekenBedragen } from './berekening.service'
 import type { TransactieInput, TransactieUpdate } from '../../shared/schemas'
 
+/** Alleen uitgaven horen bij een project; omzet loopt via facturen. */
+function bepaalProjectId(input: TransactieInput): number | null | undefined {
+  return input.type === 'uitgave' ? input.projectId : null
+}
+
 export class TransactieService {
   async getByPeriode(van: string, tot: string) {
     const prisma = getDatabase()
@@ -35,6 +40,7 @@ export class TransactieService {
         datum: new Date(input.datum),
         categorie: input.categorie || null,
         notitie: input.notitie || null,
+        projectId: bepaalProjectId(input),
         bedragExcl,
         btwBedrag,
         bedragIncl
@@ -68,6 +74,7 @@ export class TransactieService {
         datum: new Date(input.datum),
         categorie: input.categorie || null,
         notitie: input.notitie || null,
+        projectId: bepaalProjectId(input),
         bedragExcl,
         btwBedrag,
         bedragIncl

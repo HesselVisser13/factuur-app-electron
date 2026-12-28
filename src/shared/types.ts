@@ -30,6 +30,7 @@ export interface Transactie {
   datum: string
   categorie: string | null
   notitie: string | null
+  projectId: number | null
 }
 
 export interface BtwAangifteRegel {
@@ -88,6 +89,7 @@ export interface Factuur {
   factuurNummer: string
   klantId: number
   klant: Klant
+  projectId: number | null
   datum: string
   vervalDatum: string
   referentie: string | null
@@ -197,6 +199,82 @@ export interface AutoBackupRunResult {
 }
 
 // ============================================================
+// Projecten
+// ============================================================
+
+/** Bedrag in cents, excl. én incl. BTW */
+export interface ProjectBedrag {
+  excl: number
+  incl: number
+}
+
+export interface ProjectResultaat {
+  /** Verstuurde + betaalde facturen */
+  omzet: ProjectBedrag
+  /** Deel van de omzet dat nog niet betaald is */
+  openstaand: ProjectBedrag
+  uitgaven: ProjectBedrag
+  /** Omzet − uitgaven (negatief = verlies) */
+  winst: ProjectBedrag
+}
+
+export interface Project {
+  id: number
+  naam: string
+  omschrijving: string | null
+  status: ProjectStatus
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ProjectOverzicht extends Project {
+  resultaat: ProjectResultaat
+}
+
+/** Factuur of offerte in de projectdetails. Bedragen in euro's. */
+export interface ProjectDocument<S extends string> {
+  id: number
+  nummer: string
+  klantNaam: string
+  datum: string
+  status: S
+  totaalExcl: number
+  totaalIncl: number
+}
+
+/** Uitgave in de projectdetails. Bedragen in euro's. */
+export interface ProjectUitgave {
+  id: number
+  omschrijving: string
+  categorie: string | null
+  datum: string
+  bedragExcl: number
+  bedragIncl: number
+}
+
+export interface ProjectDetail extends ProjectOverzicht {
+  facturen: ProjectDocument<FactuurStatus>[]
+  offertes: ProjectDocument<OfferteStatus>[]
+  uitgaven: ProjectUitgave[]
+}
+
+/** Compact item voor de koppellijsten. Bedragen in euro's. */
+export interface KoppelbaarItem {
+  id: number
+  /** Factuur-/offertenummer of omschrijving van de uitgave */
+  label: string
+  klantNaam: string | null
+  datum: string
+  status: string | null
+  totaalExcl: number
+  totaalIncl: number
+  projectId: number | null
+  projectNaam: string | null
+}
+
+export type Koppelbaar = Record<KoppelSoort, KoppelbaarItem[]>
+
+// ============================================================
 // Cashflow types
 // ============================================================
 
@@ -303,7 +381,7 @@ export interface InvesteringResultaat {
 // Offerte
 // ============================================================
 
-import type { OfferteStatus } from './schemas'
+import type { KoppelSoort, OfferteStatus, ProjectStatus } from './schemas'
 
 export interface OfferteRegel {
   id: number
@@ -325,6 +403,7 @@ export interface Offerte {
   offerteNummer: string
   klantId: number
   klant: Klant
+  projectId: number | null
   datum: string
   geldigTot: string
   referentie: string | null

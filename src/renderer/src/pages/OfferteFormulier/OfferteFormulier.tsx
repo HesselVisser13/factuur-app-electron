@@ -8,6 +8,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { btwTarievenApi, offertesApi } from '@renderer/api'
 import { instellingenApi } from '@renderer/api/instellingen'
 import { klantenApi } from '@renderer/api/klanten'
+import { projectenApi } from '@renderer/api/projecten'
 import {
   emptyRegel,
   OpmerkingenSectie,
@@ -25,7 +26,7 @@ import {
 } from '@renderer/utils/datum'
 import { STANDAARD_TARIEF_NAAM, vindTariefOpNaam } from '@shared/constants'
 import type { OfferteInput } from '@shared/schemas'
-import type { BtwTarief, Klant, Offerte } from '@shared/types'
+import type { BtwTarief, Klant, Offerte, Project } from '@shared/types'
 
 import { BasisgegevensSectie } from './components/BasisgegevensSectie'
 import { OfferteFormHeader } from './components/OfferteFormHeader'
@@ -43,6 +44,7 @@ const DEFAULT_GELDIGHEID_DAGEN = 30
 
 const initialDefaults: OfferteFormValues = {
   klantId: null,
+  projectId: null,
   datum: toDatumInput(),
   geldigTot: toDatumInput(),
   referentie: '',
@@ -67,6 +69,7 @@ export function OfferteFormulier() {
   const toast = useToast()
 
   const [klanten, setKlanten] = useState<Klant[]>([])
+  const [projecten, setProjecten] = useState<Project[]>([])
   const [tarieven, setTarieven] = useState<BtwTarief[]>([])
   const [offerteNummer, setOfferteNummer] = useState('')
   const [bestaandeOfferte, setBestaandeOfferte] = useState<Offerte | null>(null)
@@ -104,8 +107,9 @@ export function OfferteFormulier() {
 
     ;(async () => {
       try {
-        const [klantenData, tarievenData, instellingen] = await Promise.all([
+        const [klantenData, projectenData, tarievenData, instellingen] = await Promise.all([
           klantenApi.getAll(),
+          projectenApi.getOverzicht(),
           btwTarievenApi.getActief(),
           instellingenApi.getAll()
         ])
@@ -119,6 +123,7 @@ export function OfferteFormulier() {
           (reisBtwTariefId && tarievenData.find((t) => t.id === reisBtwTariefId)) || null
 
         setKlanten(klantenData)
+        setProjecten(projectenData)
         setTarieven(tarievenData)
         setReistijdInstellingen({ uurtarief, kmtarief })
 
@@ -130,6 +135,7 @@ export function OfferteFormulier() {
 
           reset({
             klantId: offerte.klantId,
+            projectId: offerte.projectId,
             datum: datumInputUit(offerte.datum),
             geldigTot: datumInputUit(offerte.geldigTot),
             referentie: offerte.referentie || '',
@@ -229,6 +235,7 @@ export function OfferteFormulier() {
 
       const input: OfferteInput = {
         klantId: values.klantId,
+        projectId: values.projectId,
         datum: values.datum,
         geldigTot: values.geldigTot,
         referentie: values.referentie || undefined,
@@ -309,6 +316,8 @@ export function OfferteFormulier() {
         >
           <BasisgegevensSectie
             klanten={klanten}
+            projecten={projecten}
+            huidigProjectId={bestaandeOfferte?.projectId}
             offerteNummer={offerteNummer}
             readOnly={readOnly}
           />

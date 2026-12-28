@@ -7,6 +7,7 @@ import {
   Calculator,
   ClipboardList,
   FileText,
+  FolderKanban,
   Receipt,
   Settings,
   TrendingUp,
@@ -29,6 +30,7 @@ const links: NavLink[] = [
   { href: '/transacties', label: 'Transacties', icon: Receipt },
   { href: '/offertes', label: 'Offertes', icon: ClipboardList },
   { href: '/facturen', label: 'Facturen', icon: FileText },
+  { href: '/projecten', label: 'Projecten', icon: FolderKanban },
   { href: '/klanten', label: 'Klanten', icon: Users },
   { href: '/cashflow', label: 'Cashflow', icon: TrendingUp },
   { href: '/btw-aangifte', label: 'BTW-aangifte', icon: Calculator },
@@ -68,7 +70,9 @@ export function Navigatie() {
           <div className="flex gap-1 flex-wrap justify-end">
             {links.map((link) => {
               const Icon = link.icon
-              const isActive = location.pathname === link.href
+              const isActive =
+                location.pathname === link.href ||
+                (link.href !== '/' && location.pathname.startsWith(`${link.href}/`))
 
               return (
                 <Link
@@ -81,7 +85,7 @@ export function Navigatie() {
                   }`}
                 >
                   <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span className="hidden xl:inline">{link.label}</span>
+                  <span className="hidden 2xl:inline">{link.label}</span>
                 </Link>
               )
             })}

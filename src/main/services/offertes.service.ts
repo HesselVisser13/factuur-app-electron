@@ -48,6 +48,7 @@ type DbOfferte = {
   id: number
   offerteNummer: string
   klantId: number
+  projectId: number | null
   datum: Date
   geldigTot: Date
   referentie: string | null
@@ -218,6 +219,7 @@ export class OffertesService {
       data: {
         offerteNummer,
         klantId: input.klantId,
+        projectId: input.projectId,
         datum,
         geldigTot: new Date(input.geldigTot),
         referentie: input.referentie || null,
@@ -302,6 +304,7 @@ export class OffertesService {
         where: { id: input.id },
         data: {
           klantId: input.klantId,
+          projectId: input.projectId,
           datum: new Date(input.datum),
           geldigTot: new Date(input.geldigTot),
           referentie: input.referentie || null,
@@ -397,6 +400,7 @@ export class OffertesService {
 
     const factuur = await facturenService.create({
       klantId: offerte.klantId,
+      projectId: offerte.projectId,
       datum: new Date().toISOString().slice(0, 10),
       vervalDatum: vervalDatum.toISOString().slice(0, 10),
       referentie: offerte.referentie || undefined,

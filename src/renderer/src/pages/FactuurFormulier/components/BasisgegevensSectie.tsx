@@ -3,18 +3,27 @@
 import { useFormContext } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { FormError } from '@renderer/components/FormError'
+import { ProjectSelect } from '@renderer/components/ProjectSelect'
 import { inputClasses } from '@renderer/utils/inputClasses'
 import { klantDisplayNaam } from '@shared/klant-utils'
-import type { Klant } from '@shared/types'
+import type { Klant, Project } from '@shared/types'
 import type { FactuurFormValues } from '../factuurFormSchema'
 
 interface Props {
   klanten: Klant[]
+  projecten: Project[]
+  huidigProjectId?: number | null
   factuurNummer: string
   readOnly: boolean
 }
 
-export function BasisgegevensSectie({ klanten, factuurNummer, readOnly }: Props) {
+export function BasisgegevensSectie({
+  klanten,
+  projecten,
+  huidigProjectId,
+  factuurNummer,
+  readOnly
+}: Props) {
   const navigate = useNavigate()
   const {
     register,
@@ -55,6 +64,22 @@ export function BasisgegevensSectie({ klanten, factuurNummer, readOnly }: Props)
               </button>
             </p>
           )}
+        </div>
+
+        <div className="md:col-span-2">
+          <ProjectSelect
+            id="factuur-project"
+            projecten={projecten}
+            huidigProjectId={huidigProjectId}
+            disabled={readOnly}
+            {...register('projectId', {
+              setValueAs: (v) => (v === '' || v === null ? null : parseInt(v, 10))
+            })}
+            error={errors.projectId?.message}
+            hint={
+              readOnly ? 'Wijzigen kan via "Project koppelen" in het factuuroverzicht.' : undefined
+            }
+          />
         </div>
 
         <div>

@@ -9,6 +9,7 @@ import { btwTarievenApi } from '@renderer/api/btw-tarieven'
 import { facturenApi } from '@renderer/api/facturen'
 import { instellingenApi } from '@renderer/api/instellingen'
 import { klantenApi } from '@renderer/api/klanten'
+import { projectenApi } from '@renderer/api/projecten'
 import {
   emptyRegel,
   OpmerkingenSectie,
@@ -28,7 +29,7 @@ import {
 } from '@renderer/utils/datum'
 import { STANDAARD_TARIEF_NAAM, vindTariefOpNaam } from '@shared/constants'
 import type { FactuurInput, FactuurRegelInput, ReistijdInput } from '@shared/schemas'
-import type { BtwTarief, Factuur, Klant } from '@shared/types'
+import type { BtwTarief, Factuur, Klant, Project } from '@shared/types'
 
 import { BasisgegevensSectie } from './components/BasisgegevensSectie'
 import { FactuurFormHeader } from './components/FactuurFormHeader'
@@ -43,6 +44,7 @@ const DEFAULT_BETAALTERMIJN_DAGEN = 14
 
 const initialDefaults: FactuurFormValues = {
   klantId: null,
+  projectId: null,
   datum: toDatumInput(),
   vervalDatum: toDatumInput(),
   referentie: '',
@@ -65,6 +67,7 @@ export function FactuurFormulier() {
   const toast = useToast()
 
   const [klanten, setKlanten] = useState<Klant[]>([])
+  const [projecten, setProjecten] = useState<Project[]>([])
   const [tarieven, setTarieven] = useState<BtwTarief[]>([])
   const [factuurNummer, setFactuurNummer] = useState('')
   const [bestaandeFactuur, setBestaandeFactuur] = useState<Factuur | null>(null)
@@ -102,8 +105,9 @@ export function FactuurFormulier() {
 
     ;(async () => {
       try {
-        const [klantenData, tarievenData, instellingen] = await Promise.all([
+        const [klantenData, projectenData, tarievenData, instellingen] = await Promise.all([
           klantenApi.getAll(),
+          projectenApi.getOverzicht(),
           btwTarievenApi.getActief(),
           instellingenApi.getAll()
         ])
@@ -121,6 +125,7 @@ export function FactuurFormulier() {
         )
 
         setKlanten(klantenData)
+        setProjecten(projectenData)
         setTarieven(tarievenData)
         setReistijdInstellingen({ uurtarief, kmtarief })
         setBetaaltermijn(termijn)
@@ -133,6 +138,7 @@ export function FactuurFormulier() {
 
           reset({
             klantId: factuur.klantId,
+            projectId: factuur.projectId,
             datum: datumInputUit(factuur.datum),
             vervalDatum: datumInputUit(factuur.vervalDatum),
             referentie: factuur.referentie || '',
@@ -230,6 +236,7 @@ export function FactuurFormulier() {
 
       const input: FactuurInput = {
         klantId: values.klantId,
+        projectId: values.projectId,
         datum: values.datum,
         vervalDatum: values.vervalDatum,
         referentie: values.referentie || undefined,
@@ -309,6 +316,8 @@ export function FactuurFormulier() {
         >
           <BasisgegevensSectie
             klanten={klanten}
+            projecten={projecten}
+            huidigProjectId={bestaandeFactuur?.projectId}
             factuurNummer={factuurNummer}
             readOnly={readOnly}
           />

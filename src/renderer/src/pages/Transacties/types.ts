@@ -12,7 +12,8 @@ export function buildEmptyForm(tarieven: BtwTarief[]): TransactieFormValues {
     invoerwijze: 'exclusief',
     btwTariefId: tarieven[0]?.id ? String(tarieven[0].id) : '',
     datum: toDatumInput(),
-    categorie: ''
+    categorie: '',
+    projectId: ''
   }
 }
 
@@ -24,7 +25,8 @@ export function transactieToFormValues(t: Transactie): TransactieFormValues {
     invoerwijze: t.invoerwijze,
     btwTariefId: String(t.btwTariefId),
     datum: datumInputUit(t.datum),
-    categorie: t.categorie || ''
+    categorie: t.categorie || '',
+    projectId: t.projectId ? String(t.projectId) : ''
   }
 }
 

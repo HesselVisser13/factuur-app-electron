@@ -52,8 +52,13 @@ model Transactie {
   categorie     String?
   notitie       String?
 
+  projectId      Int?
+  project        Project?       @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+
+  @@index([projectId])
 }
 
 model Klant {
@@ -79,6 +84,7 @@ model Klant {
 
   facturen       Factuur[]
   offertes       Offerte[]
+  projecten      Project[]
   fotos     Foto[]
 
   createdAt      DateTime  @default(now())
@@ -91,6 +97,9 @@ model Factuur {
 
   klantId        Int
   klant          Klant          @relation(fields: [klantId], references: [id])
+
+  projectId      Int?
+  project        Project?       @relation(fields: [projectId], references: [id], onDelete: SetNull)
 
   datum          DateTime
   vervalDatum    DateTime
@@ -117,6 +126,8 @@ model Factuur {
   updatedAt      DateTime       @updatedAt
 
   mailLogs     MailLog[]
+
+  @@index([projectId])
 }
 
 model FactuurRegel {
@@ -206,6 +217,9 @@ model Offerte {
   klantId        Int
   klant          Klant          @relation(fields: [klantId], references: [id])
 
+  projectId      Int?
+  project        Project?       @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
   datum          DateTime
   geldigTot      DateTime
   referentie     String?
@@ -236,6 +250,7 @@ model Offerte {
   updatedAt      DateTime       @updatedAt
 
   @@index([klantId])
+  @@index([projectId])
   @@index([status])
   @@index([datum])
 }
@@ -259,4 +274,26 @@ model OfferteRegel {
   bedragIncl    Float
 
   volgorde      Int       @default(0)
+}
+
+model Project {
+  id            Int          @id @default(autoincrement())
+  naam          String
+  omschrijving  String?
+  status        String       @default("actief") // "actief" | "afgerond"
+
+  // Ongebruikt: de klant staat al op de factuur/offerte. Bewust niet verwijderd,
+  // omdat SQLite daarvoor deze tabel opnieuw zou moeten opbouwen.
+  klantId       Int?
+  klant         Klant?       @relation(fields: [klantId], references: [id], onDelete: SetNull)
+
+  facturen      Factuur[]
+  offertes      Offerte[]
+  transacties   Transactie[]
+
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([klantId])
+  @@index([status])
 }

@@ -6,11 +6,12 @@ import { AlertTriangle, Loader2, Check } from 'lucide-react'
 
 import { transactiesApi } from '@renderer/api'
 import { FormError } from '@renderer/components/FormError'
+import { ProjectSelect } from '@renderer/components/ProjectSelect'
 import { useToast } from '@renderer/components/Toast'
 import { inputClasses } from '@renderer/utils/inputClasses'
 import { CATEGORIEEN, INVOERWIJZEN } from '@shared/constants'
 import type { TransactieInput, TransactieUpdate } from '@shared/schemas'
-import type { BtwTarief } from '@shared/types'
+import type { BtwTarief, Project } from '@shared/types'
 
 import { TransactieFormSchema, type TransactieFormValues } from '../transactieFormSchema'
 import { buildEmptyForm, transactieToFormValues, type FormState } from '../types'
@@ -19,11 +20,12 @@ import { TransactieTypeToggle } from './TransactieTypeToggle'
 interface Props {
   mode: Exclude<FormState, { mode: 'closed' }>
   tarieven: BtwTarief[]
+  projecten: Project[]
   onSuccess: (action: 'created' | 'updated') => void
   onCancel: () => void
 }
 
-export function TransactieForm({ mode, tarieven, onSuccess, onCancel }: Props) {
+export function TransactieForm({ mode, tarieven, projecten, onSuccess, onCancel }: Props) {
   const isEdit = mode.mode === 'edit'
   const toast = useToast()
 
@@ -32,6 +34,7 @@ export function TransactieForm({ mode, tarieven, onSuccess, onCancel }: Props) {
     handleSubmit,
     reset,
     control,
+    watch,
     formState: { errors, isSubmitting, isSubmitted }
   } = useForm<TransactieFormValues>({
     resolver: zodResolver(TransactieFormSchema),
@@ -39,6 +42,8 @@ export function TransactieForm({ mode, tarieven, onSuccess, onCancel }: Props) {
       mode.mode === 'edit' ? transactieToFormValues(mode.transactie) : buildEmptyForm(tarieven),
     mode: 'onBlur'
   })
+
+  const isUitgave = watch('type') === 'uitgave'
 
   const onSubmit = async (values: TransactieFormValues): Promise<void> => {
     const tariefId = parseInt(values.btwTariefId, 10)
@@ -56,7 +61,9 @@ export function TransactieForm({ mode, tarieven, onSuccess, onCancel }: Props) {
       btwTariefId: tariefId,
       btwPercentage: tarief.percentage,
       datum: values.datum,
-      categorie: values.categorie.trim() || undefined
+      categorie: values.categorie.trim() || undefined,
+      projectId:
+        values.type === 'uitgave' && values.projectId ? parseInt(values.projectId, 10) : null
     }
 
     try {
@@ -227,6 +234,24 @@ export function TransactieForm({ mode, tarieven, onSuccess, onCancel }: Props) {
             ))}
           </select>
           <FormError message={errors.categorie?.message} />
+        </div>
+
+        {/* Project: alleen bij uitgaven, omzet loopt via facturen */}
+        <div className="md:col-span-2">
+          {isUitgave ? (
+            <ProjectSelect
+              id="t-project"
+              projecten={projecten}
+              huidigProjectId={mode.mode === 'edit' ? mode.transactie.projectId : null}
+              {...register('projectId')}
+              error={errors.projectId?.message}
+            />
+          ) : (
+            <p className="text-xs text-gray-500">
+              Project kiezen kan bij een uitgave. De omzet van een project komt uit de gekoppelde
+              facturen.
+            </p>
+          )}
         </div>
       </div>
 
