@@ -63,6 +63,9 @@ const positiefBedragSchema = z
   .positive('Bedrag moet groter zijn dan 0')
   .max(1_000_000, 'Bedrag te hoog (max €1.000.000)')
 
+/** Optionele koppeling: null = geen project, undefined = ongewijzigd laten. */
+const projectIdSchema = z.number().int().positive().nullable().optional()
+
 // ============================================================
 // TRANSACTIES
 // ============================================================
@@ -80,7 +83,8 @@ export const TransactieInputSchema = z.object({
   btwPercentage: z.number().min(0, 'BTW kan niet negatief zijn').max(100, 'BTW max 100%'),
   datum: datumSchema,
   categorie: optionalString(100),
-  notitie: optionalString(1000)
+  notitie: optionalString(1000),
+  projectId: projectIdSchema
 })
 
 export const TransactieUpdateSchema = TransactieInputSchema.extend({
@@ -178,6 +182,29 @@ export const KlantUpdateSchema = z.discriminatedUnion('type', [
 ])
 
 // ============================================================
+// PROJECTEN
+// ============================================================
+
+export const ProjectStatusSchema = z.enum(['actief', 'afgerond'])
+export type ProjectStatus = z.infer<typeof ProjectStatusSchema>
+
+export const ProjectInputSchema = z.object({
+  naam: z.string().trim().min(1, 'Naam is verplicht').max(100, 'Maximaal 100 tekens'),
+  omschrijving: optionalString(1000),
+  status: ProjectStatusSchema,
+  klantId: z.number().int().positive().nullable().optional()
+})
+
+export const ProjectUpdateSchema = ProjectInputSchema.extend({
+  id: z.number().int().positive()
+})
+
+export const KoppelFactuurProjectSchema = z.object({
+  factuurId: z.number().int().positive(),
+  projectId: z.number().int().positive().nullable()
+})
+
+// ============================================================
 // FACTUREN
 // ============================================================
 
@@ -224,6 +251,7 @@ export const ReistijdInputSchema = z.object({
 export const FactuurInputSchema = z
   .object({
     klantId: z.number().int().positive('Kies een klant'),
+    projectId: projectIdSchema,
     datum: datumSchema,
     vervalDatum: datumSchema,
     referentie: optionalString(100),
@@ -245,6 +273,7 @@ export const FactuurUpdateSchema = z
   .object({
     id: z.number().int().positive(),
     klantId: z.number().int().positive('Kies een klant'),
+    projectId: projectIdSchema,
     datum: datumSchema,
     vervalDatum: datumSchema,
     referentie: optionalString(100),
@@ -339,6 +368,7 @@ export type OfferteRegelInput = z.infer<typeof OfferteRegelInputSchema>
 
 export const OfferteInputSchema = z.object({
   klantId: z.number().int().positive(),
+  projectId: projectIdSchema,
   datum: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   geldigTot: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   referentie: z.string().trim().max(100).optional(),
@@ -363,6 +393,8 @@ export const OfferteInputSchema = z.object({
 
 export type TransactieInput = z.infer<typeof TransactieInputSchema>
 export type TransactieUpdate = z.infer<typeof TransactieUpdateSchema>
+export type ProjectInput = z.infer<typeof ProjectInputSchema>
+export type ProjectUpdate = z.infer<typeof ProjectUpdateSchema>
 export type Periode = z.infer<typeof PeriodeSchema>
 export type Kwartaal = z.infer<typeof KwartaalSchema>
 export type KlantInput = z.infer<typeof KlantInputSchema>

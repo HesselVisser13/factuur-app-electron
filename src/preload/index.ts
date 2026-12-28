@@ -7,6 +7,8 @@ import type {
   TransactieUpdate,
   KlantInput,
   KlantUpdate,
+  ProjectInput,
+  ProjectUpdate,
   FactuurInput,
   FactuurUpdate,
   FactuurStatus,
@@ -23,6 +25,9 @@ import type {
   BtwTarief,
   Transactie,
   Klant,
+  Project,
+  ProjectDetail,
+  ProjectOverzicht,
   Factuur,
   PdfResult,
   PdfSaveAsResult,
@@ -92,6 +97,17 @@ const api = {
   createKlant: (input: KlantInput): Promise<Klant> => invoke(IPC_CHANNELS.KLANTEN_CREATE, input),
   updateKlant: (input: KlantUpdate): Promise<Klant> => invoke(IPC_CHANNELS.KLANTEN_UPDATE, input),
   deleteKlant: (id: number): Promise<boolean> => invoke(IPC_CHANNELS.KLANTEN_DELETE, id),
+
+  // Projecten
+  getProjecten: (): Promise<ProjectOverzicht[]> => invoke(IPC_CHANNELS.PROJECTEN_GET_OVERZICHT),
+  getProject: (id: number): Promise<ProjectDetail> => invoke(IPC_CHANNELS.PROJECTEN_GET_BY_ID, id),
+  createProject: (input: ProjectInput): Promise<Project> =>
+    invoke(IPC_CHANNELS.PROJECTEN_CREATE, input),
+  updateProject: (input: ProjectUpdate): Promise<Project> =>
+    invoke(IPC_CHANNELS.PROJECTEN_UPDATE, input),
+  deleteProject: (id: number): Promise<boolean> => invoke(IPC_CHANNELS.PROJECTEN_DELETE, id),
+  koppelFactuurAanProject: (factuurId: number, projectId: number | null): Promise<boolean> =>
+    invoke(IPC_CHANNELS.PROJECTEN_KOPPEL_FACTUUR, { factuurId, projectId }),
 
   // Facturen
   getFacturen: (): Promise<Factuur[]> => invoke(IPC_CHANNELS.FACTUREN_GET_ALL),

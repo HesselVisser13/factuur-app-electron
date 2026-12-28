@@ -26,6 +26,8 @@ export function createHandler<TArgs extends unknown[], TReturn>(
 const veldLabels: Record<string, string> = {
   // (alles ongewijzigd)
   klantId: 'Klant',
+  projectId: 'Project',
+  naam: 'Naam',
   datum: 'Datum',
   vervalDatum: 'Vervaldatum',
   referentie: 'Referentie',

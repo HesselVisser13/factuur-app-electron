@@ -17,6 +17,7 @@ import { registerFotosHandlers } from './ipc/fotos.ipc'
 import { registerInstellingenHandlers } from './ipc/instellingen.ipc'
 import { registerKlantenHandlers } from './ipc/klanten.ipc'
 import { registerMailIpc } from './ipc/mail.ipc'
+import { registerProjectenHandlers } from './ipc/projecten.ipc'
 import { registerTransactieHandlers } from './ipc/transacties.ipc'
 import { registerCashflowHandlers } from './ipc/cashflow.ipc'
 import { registerBelastingHandlers } from './ipc/belasting.ipc'
@@ -165,6 +166,7 @@ app.whenReady().then(async () => {
   registerInstellingenHandlers()
   registerAppHandlers()
   registerKlantenHandlers()
+  registerProjectenHandlers()
   registerFactuurHandlers()
   registerDashboardHandlers()
   registerMailIpc()

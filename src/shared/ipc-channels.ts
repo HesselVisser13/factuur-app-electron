@@ -27,6 +27,14 @@ export const IPC_CHANNELS = {
   KLANTEN_UPDATE: 'klanten:update',
   KLANTEN_DELETE: 'klanten:delete',
 
+  // Projecten
+  PROJECTEN_GET_OVERZICHT: 'projecten:getOverzicht',
+  PROJECTEN_GET_BY_ID: 'projecten:getById',
+  PROJECTEN_CREATE: 'projecten:create',
+  PROJECTEN_UPDATE: 'projecten:update',
+  PROJECTEN_DELETE: 'projecten:delete',
+  PROJECTEN_KOPPEL_FACTUUR: 'projecten:koppelFactuur',
+
   // Facturen
   FACTUREN_GET_ALL: 'facturen:getAll',
   FACTUREN_GET_BY_ID: 'facturen:getById',

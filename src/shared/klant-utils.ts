@@ -1,7 +1,9 @@
 import type { Klant } from './types'
 
 /** Hoofdnaam voor lijsten, dropdowns en factuur-header */
-export function klantDisplayNaam(k: Klant): string {
+export function klantDisplayNaam(
+  k: Pick<Klant, 'bedrijfsnaam' | 'aanhef' | 'voornaam' | 'achternaam'> & { type: string }
+): string {
   if (k.type === 'zakelijk') {
     return k.bedrijfsnaam || '(naamloos)'
   }

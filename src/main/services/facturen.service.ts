@@ -131,6 +131,7 @@ type DbFactuur = {
   id: number
   factuurNummer: string
   klantId: number
+  projectId: number | null
   datum: Date
   vervalDatum: Date
   referentie: string | null
@@ -282,6 +283,7 @@ export class FacturenService {
       data: {
         factuurNummer,
         klantId: input.klantId,
+        projectId: input.projectId,
         datum,
         vervalDatum: new Date(input.vervalDatum),
         referentie: input.referentie || null,
@@ -376,6 +378,7 @@ export class FacturenService {
         where: { id: input.id },
         data: {
           klantId: input.klantId,
+          projectId: input.projectId,
           datum: new Date(input.datum),
           vervalDatum: new Date(input.vervalDatum),
           referentie: input.referentie || null,
