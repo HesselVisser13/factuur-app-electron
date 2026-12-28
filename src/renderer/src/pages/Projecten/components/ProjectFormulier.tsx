@@ -30,7 +30,7 @@ interface Props {
   onSaved: (project: Project) => void
 }
 
-/** Eén formulier voor aanmaken (in de modal) en bewerken (op de projectpagina). */
+/** Eén formulier voor aanmaken en bewerken, getoond in ProjectModal. */
 export function ProjectFormulier({ project, onCancel, onSaved }: Props) {
   const toast = useToast()
   const [toonExcl] = useLocalStorage<boolean>('projecten_toon_excl', true)

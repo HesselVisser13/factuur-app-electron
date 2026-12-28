@@ -2,7 +2,7 @@
 
 import { ArrowLeft, Link2, Pencil, Trash2, Unlink } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import { projectenApi } from '@renderer/api'
 import { BtwToggle } from '@renderer/components/BtwToggle'
@@ -15,7 +15,7 @@ import { useApi } from '@renderer/hooks/useApi'
 import { useLocalStorage } from '@renderer/hooks/useLocalStorage'
 import { STATUS_CONFIG } from '@renderer/pages/Facturen/statusConfig'
 import { OFFERTE_STATUS_CONFIG } from '@renderer/pages/Offertes/offerteStatusConfig'
-import { ProjectFormulier } from '@renderer/pages/Projecten/components/ProjectFormulier'
+import { ProjectModal } from '@renderer/pages/Projecten/components/ProjectModal'
 import { ProjectStatusBadge } from '@renderer/pages/Projecten/components/ProjectStatusBadge'
 import { formatCurrency, formatDate } from '@renderer/utils/formatters'
 import { formatCents, type Cents } from '@renderer/utils/money'
@@ -31,13 +31,12 @@ import { KoppelModal } from './KoppelModal'
 
 export function ProjectDetail() {
   const id = parseInt(useParams<{ id: string }>().id ?? '', 10)
-  const [searchParams, setSearchParams] = useSearchParams()
-  const bewerken = searchParams.has('bewerken')
   const navigate = useNavigate()
   const toast = useToast()
   const confirm = useConfirm()
 
   const [toonExcl, setToonExcl] = useLocalStorage<boolean>('projecten_toon_excl', true)
+  const [bewerken, setBewerken] = useState(false)
   const [koppelSoort, setKoppelSoort] = useState<KoppelSoort | null>(null)
   const [ontkoppelen, setOntkoppelen] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -57,26 +56,6 @@ export function ProjectDetail() {
   }
   if (!project) {
     return <div className="text-center py-12 text-gray-500">Laden...</div>
-  }
-
-  if (bewerken) {
-    const sluiten = (): void => setSearchParams({}, { replace: true })
-    return (
-      <div className="max-w-3xl mx-auto space-y-6">
-        <h1 className="text-2xl font-bold">Project bewerken</h1>
-        <div className="bg-white rounded-xl border border-gray-200 p-6">
-          <ProjectFormulier
-            key={project.id}
-            project={project}
-            onCancel={sluiten}
-            onSaved={() => {
-              refetch()
-              sluiten()
-            }}
-          />
-        </div>
-      </div>
-    )
   }
 
   const handleDelete = async (): Promise<void> => {
@@ -143,7 +122,7 @@ export function ProjectDetail() {
           <BtwToggle toonExcl={toonExcl} onChange={setToonExcl} />
           <button
             type="button"
-            onClick={() => setSearchParams({ bewerken: '1' }, { replace: true })}
+            onClick={() => setBewerken(true)}
             className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg text-sm flex items-center gap-2"
           >
             <Pencil className="w-4 h-4" aria-hidden="true" />
@@ -232,6 +211,17 @@ export function ProjectDetail() {
           ]
         }))}
       />
+
+      {bewerken && (
+        <ProjectModal
+          project={project}
+          onClose={() => setBewerken(false)}
+          onSaved={() => {
+            setBewerken(false)
+            refetch()
+          }}
+        />
+      )}
 
       {koppelSoort && (
         <KoppelModal

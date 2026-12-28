@@ -1,18 +1,20 @@
-// src/renderer/src/pages/Projecten/components/NieuwProjectModal.tsx
+// src/renderer/src/pages/Projecten/components/ProjectModal.tsx
 
 import { useEffect } from 'react'
 import FocusLock from 'react-focus-lock'
 
-import type { Project } from '@shared/types'
+import type { Project, ProjectDetail } from '@shared/types'
 
 import { ProjectFormulier } from './ProjectFormulier'
 
 interface Props {
+  /** null = nieuw project */
+  project: ProjectDetail | null
   onClose: () => void
   onSaved: (project: Project) => void
 }
 
-export function NieuwProjectModal({ onClose, onSaved }: Props) {
+export function ProjectModal({ project, onClose, onSaved }: Props) {
   useEffect(() => {
     const handler = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') onClose()
@@ -36,9 +38,9 @@ export function NieuwProjectModal({ onClose, onSaved }: Props) {
           className="bg-white rounded-xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4"
         >
           <h2 id="project-modal-title" className="text-xl font-bold">
-            Nieuw project
+            {project ? 'Project bewerken' : 'Nieuw project'}
           </h2>
-          <ProjectFormulier project={null} onCancel={onClose} onSaved={onSaved} />
+          <ProjectFormulier project={project} onCancel={onClose} onSaved={onSaved} />
         </div>
       </FocusLock>
     </div>

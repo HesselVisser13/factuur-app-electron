@@ -8,17 +8,20 @@ import { projectenApi } from '@renderer/api'
 import { BtwToggle } from '@renderer/components/BtwToggle'
 import { EmptyState } from '@renderer/components/EmptyState'
 import { ErrorMessage } from '@renderer/components/ErrorMessage'
+import { useToast } from '@renderer/components/Toast'
 import { useApi } from '@renderer/hooks/useApi'
 import { useLocalStorage } from '@renderer/hooks/useLocalStorage'
-import type { ProjectOverzicht } from '@shared/types'
+import type { ProjectDetail, ProjectOverzicht } from '@shared/types'
 
-import { NieuwProjectModal } from './components/NieuwProjectModal'
 import { ProjectenTabel } from './components/ProjectenTabel'
+import { ProjectModal } from './components/ProjectModal'
 
 export function Projecten() {
   const navigate = useNavigate()
+  const toast = useToast()
   const [toonExcl, setToonExcl] = useLocalStorage<boolean>('projecten_toon_excl', true)
   const [modalOpen, setModalOpen] = useState(false)
+  const [bewerkProject, setBewerkProject] = useState<ProjectDetail | null>(null)
 
   const {
     data: projecten,
@@ -26,6 +29,15 @@ export function Projecten() {
     error,
     refetch
   } = useApi<ProjectOverzicht[]>(() => projectenApi.getOverzicht(), [])
+
+  /** Haalt eerst de details op: het formulier heeft de huidige koppelingen nodig. */
+  const handleEdit = async (id: number): Promise<void> => {
+    try {
+      setBewerkProject(await projectenApi.getById(id))
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Fout bij laden')
+    }
+  }
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
@@ -61,7 +73,7 @@ export function Projecten() {
 
       {!error && projecten && projecten.length > 0 && (
         <>
-          <ProjectenTabel projecten={projecten} toonExcl={toonExcl} />
+          <ProjectenTabel projecten={projecten} toonExcl={toonExcl} onEdit={handleEdit} />
           <p className="text-xs text-gray-500">
             Omzet telt verstuurde en betaalde facturen. Openstaand is het deel daarvan dat nog niet
             betaald is.
@@ -70,9 +82,21 @@ export function Projecten() {
       )}
 
       {modalOpen && (
-        <NieuwProjectModal
+        <ProjectModal
+          project={null}
           onClose={() => setModalOpen(false)}
           onSaved={(project) => navigate(`/projecten/${project.id}`)}
+        />
+      )}
+
+      {bewerkProject && (
+        <ProjectModal
+          project={bewerkProject}
+          onClose={() => setBewerkProject(null)}
+          onSaved={() => {
+            setBewerkProject(null)
+            refetch()
+          }}
         />
       )}
     </div>

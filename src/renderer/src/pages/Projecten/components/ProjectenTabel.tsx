@@ -11,9 +11,10 @@ import { ProjectStatusBadge } from './ProjectStatusBadge'
 interface Props {
   projecten: ProjectOverzicht[]
   toonExcl: boolean
+  onEdit: (id: number) => void
 }
 
-export function ProjectenTabel({ projecten, toonExcl }: Props) {
+export function ProjectenTabel({ projecten, toonExcl, onEdit }: Props) {
   const navigate = useNavigate()
   const cents = (b: ProjectBedrag): number => (toonExcl ? b.excl : b.incl)
   const bedrag = (b: ProjectBedrag): string => formatCents(cents(b) as Cents)
@@ -70,14 +71,15 @@ export function ProjectenTabel({ projecten, toonExcl }: Props) {
                 {bedrag(p.resultaat.winst)}
               </td>
               <td className="px-4 py-2 text-right">
-                <Link
-                  to={`/projecten/${p.id}?bewerken=1`}
+                <button
+                  type="button"
+                  onClick={() => onEdit(p.id)}
                   aria-label={`Bewerk ${p.naam}`}
                   className="px-3 py-1.5 rounded-lg text-sm font-medium text-blue-600 hover:bg-blue-50 inline-flex items-center gap-2"
                 >
                   <Pencil className="w-4 h-4" aria-hidden="true" />
                   Bewerken
-                </Link>
+                </button>
               </td>
             </tr>
           ))}
