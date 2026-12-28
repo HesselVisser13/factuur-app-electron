@@ -19,6 +19,7 @@ export function Projecten() {
   const navigate = useNavigate()
   const [toonExcl, setToonExcl] = useLocalStorage<boolean>('projecten_toon_excl', true)
   const [modalOpen, setModalOpen] = useState(false)
+  const [bewerkProject, setBewerkProject] = useState<ProjectOverzicht | null>(null)
 
   const {
     data: projecten,
@@ -61,7 +62,7 @@ export function Projecten() {
 
       {!error && projecten && projecten.length > 0 && (
         <>
-          <ProjectenTabel projecten={projecten} toonExcl={toonExcl} />
+          <ProjectenTabel projecten={projecten} toonExcl={toonExcl} onEdit={setBewerkProject} />
           <p className="text-xs text-gray-500">
             Omzet telt verstuurde en betaalde facturen. Openstaand is het deel daarvan dat nog niet
             betaald is.
@@ -74,6 +75,17 @@ export function Projecten() {
           project={null}
           onClose={() => setModalOpen(false)}
           onSaved={(project) => navigate(`/projecten/${project.id}`)}
+        />
+      )}
+
+      {bewerkProject && (
+        <ProjectModal
+          project={bewerkProject}
+          onClose={() => setBewerkProject(null)}
+          onSaved={() => {
+            setBewerkProject(null)
+            refetch()
+          }}
         />
       )}
     </div>

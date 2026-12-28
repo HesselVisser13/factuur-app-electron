@@ -116,6 +116,11 @@ export function ProjectModal({ project, onClose, onSaved }: Props) {
               <FormError message={errors.naam?.message} />
             </div>
 
+            {/* Bestaand project: koppelen gaat via de secties op de projectpagina */}
+            {!project && (
+              <KoppelSectie value={koppelingen} onChange={setKoppelingen} toonExcl={toonExcl} />
+            )}
+
             <div>
               <label htmlFor="p-status" className="block text-sm font-medium text-gray-600 mb-1">
                 Status
@@ -142,11 +147,6 @@ export function ProjectModal({ project, onClose, onSaved }: Props) {
               />
               <FormError message={errors.omschrijving?.message} />
             </div>
-
-            {/* Bestaand project: koppelen gaat via de secties op de projectpagina */}
-            {!project && (
-              <KoppelSectie value={koppelingen} onChange={setKoppelingen} toonExcl={toonExcl} />
-            )}
 
             <div className="flex justify-end gap-2 pt-4 border-t border-gray-100">
               <button

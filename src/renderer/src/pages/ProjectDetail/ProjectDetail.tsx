@@ -123,11 +123,10 @@ export function ProjectDetail() {
           <button
             type="button"
             onClick={() => setModalOpen(true)}
-            aria-label="Project bewerken"
-            title="Bewerken"
-            className="p-2 rounded-lg text-blue-600 hover:bg-blue-50"
+            className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg text-sm flex items-center gap-2"
           >
             <Pencil className="w-4 h-4" aria-hidden="true" />
+            Bewerken
           </button>
           <button
             type="button"
