@@ -1,6 +1,6 @@
 // src/renderer/src/pages/ProjectDetail/ProjectDetail.tsx
 
-import { ArrowLeft, Pencil, Trash2 } from 'lucide-react'
+import { ArrowLeft, Link2, Pencil, Trash2, Unlink } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
@@ -20,11 +20,14 @@ import { ProjectStatusBadge } from '@renderer/pages/Projecten/components/Project
 import { formatCurrency, formatDate } from '@renderer/utils/formatters'
 import { formatCents, type Cents } from '@renderer/utils/money'
 import { CATEGORIEEN } from '@shared/constants'
+import type { KoppelSoort } from '@shared/schemas'
 import type {
   ProjectBedrag,
   ProjectDetail as ProjectDetailData,
   ProjectDocument
 } from '@shared/types'
+
+import { KoppelModal } from './KoppelModal'
 
 export function ProjectDetail() {
   const id = parseInt(useParams<{ id: string }>().id ?? '', 10)
@@ -34,6 +37,8 @@ export function ProjectDetail() {
 
   const [toonExcl, setToonExcl] = useLocalStorage<boolean>('projecten_toon_excl', true)
   const [modalOpen, setModalOpen] = useState(false)
+  const [koppelSoort, setKoppelSoort] = useState<KoppelSoort | null>(null)
+  const [ontkoppelen, setOntkoppelen] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
   const {
@@ -70,6 +75,20 @@ export function ProjectDetail() {
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Verwijderen mislukt')
       setDeleting(false)
+    }
+  }
+
+  const handleOntkoppel = async (soort: KoppelSoort, itemId: number): Promise<void> => {
+    if (ontkoppelen) return
+    setOntkoppelen(true)
+    try {
+      await projectenApi.koppel({ soort, ids: [itemId], projectId: null })
+      toast.success('Koppeling verwijderd')
+      refetch()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Ontkoppelen mislukt')
+    } finally {
+      setOntkoppelen(false)
     }
   }
 
@@ -137,11 +156,15 @@ export function ProjectDetail() {
       </div>
 
       <Lijst
+        onKoppel={() => setKoppelSoort('factuur')}
+        onOntkoppel={(itemId) => handleOntkoppel('factuur', itemId)}
+        bezig={ontkoppelen}
         titel="Facturen"
-        leeg="Nog geen facturen gekoppeld. Kies dit project in een factuur, of gebruik “Project koppelen” in het actiemenu bij Facturen."
+        leeg="Nog geen facturen gekoppeld."
         koppen={['Nummer', 'Datum', 'Klant', 'Status', 'Bedrag']}
         rijen={project.facturen.map((f) => ({
           id: f.id,
+          naam: f.nummer,
           cellen: [
             <DocumentLink key="nr" to={`/facturen/${f.id}`} nummer={f.nummer} />,
             formatDate(f.datum),
@@ -153,11 +176,15 @@ export function ProjectDetail() {
       />
 
       <Lijst
+        onKoppel={() => setKoppelSoort('uitgave')}
+        onOntkoppel={(itemId) => handleOntkoppel('uitgave', itemId)}
+        bezig={ontkoppelen}
         titel="Uitgaven"
-        leeg="Nog geen uitgaven gekoppeld. Kies dit project bij een uitgave onder Transacties."
+        leeg="Nog geen uitgaven gekoppeld."
         koppen={['Omschrijving', 'Datum', 'Categorie', 'Bedrag']}
         rijen={project.uitgaven.map((u) => ({
           id: u.id,
+          naam: u.omschrijving,
           cellen: [
             u.omschrijving,
             formatDate(u.datum),
@@ -168,11 +195,15 @@ export function ProjectDetail() {
       />
 
       <Lijst
+        onKoppel={() => setKoppelSoort('offerte')}
+        onOntkoppel={(itemId) => handleOntkoppel('offerte', itemId)}
+        bezig={ontkoppelen}
         titel="Offertes (tellen niet mee als omzet)"
         leeg="Nog geen offertes gekoppeld."
         koppen={['Nummer', 'Datum', 'Klant', 'Status', 'Bedrag']}
         rijen={project.offertes.map((o) => ({
           id: o.id,
+          naam: o.nummer,
           cellen: [
             <DocumentLink key="nr" to={`/offertes/${o.id}`} nummer={o.nummer} />,
             formatDate(o.datum),
@@ -182,6 +213,19 @@ export function ProjectDetail() {
           ]
         }))}
       />
+
+      {koppelSoort && (
+        <KoppelModal
+          project={project}
+          soort={koppelSoort}
+          toonExcl={toonExcl}
+          onClose={() => setKoppelSoort(null)}
+          onSaved={() => {
+            setKoppelSoort(null)
+            refetch()
+          }}
+        />
+      )}
 
       {modalOpen && (
         <ProjectModal
@@ -214,15 +258,30 @@ interface LijstProps {
   leeg: string
   /** De laatste kolom is het bedrag en wordt rechts uitgelijnd */
   koppen: string[]
-  rijen: { id: number; cellen: ReactNode[] }[]
+  rijen: { id: number; naam: string; cellen: ReactNode[] }[]
+  bezig: boolean
+  onKoppel: () => void
+  onOntkoppel: (id: number) => void
 }
 
-function Lijst({ titel, leeg, koppen, rijen }: LijstProps) {
+function Lijst({ titel, leeg, koppen, rijen, bezig, onKoppel, onOntkoppel }: LijstProps) {
   const uitlijning = (i: number): string => (i === koppen.length - 1 ? 'text-right' : 'text-left')
 
   return (
     <section>
-      <SectionHeader title={titel} />
+      <SectionHeader
+        title={titel}
+        action={
+          <button
+            type="button"
+            onClick={onKoppel}
+            className="text-sm font-medium text-blue-600 hover:bg-blue-50 px-3 py-1.5 rounded-lg inline-flex items-center gap-2"
+          >
+            <Link2 className="w-4 h-4" aria-hidden="true" />
+            Koppelen
+          </button>
+        }
+      />
       {rijen.length === 0 ? (
         <div className="bg-white rounded-xl border border-gray-200 p-6 text-center text-gray-500 text-sm">
           {leeg}
@@ -237,6 +296,9 @@ function Lijst({ titel, leeg, koppen, rijen }: LijstProps) {
                     {kop}
                   </th>
                 ))}
+                <th scope="col" className="px-4 py-3 w-12">
+                  <span className="sr-only">Acties</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -247,6 +309,18 @@ function Lijst({ titel, leeg, koppen, rijen }: LijstProps) {
                       {cel}
                     </td>
                   ))}
+                  <td className="px-4 py-2 text-right">
+                    <button
+                      type="button"
+                      onClick={() => onOntkoppel(rij.id)}
+                      disabled={bezig}
+                      aria-label={`Ontkoppel ${rij.naam}`}
+                      title="Ontkoppelen"
+                      className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-red-600 disabled:opacity-50"
+                    >
+                      <Unlink className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>

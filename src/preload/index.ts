@@ -7,7 +7,8 @@ import type {
   TransactieUpdate,
   KlantInput,
   KlantUpdate,
-  ProjectInput,
+  KoppelProject,
+  ProjectCreate,
   ProjectUpdate,
   FactuurInput,
   FactuurUpdate,
@@ -26,6 +27,7 @@ import type {
   Transactie,
   Klant,
   Project,
+  Koppelbaar,
   ProjectDetail,
   ProjectOverzicht,
   Factuur,
@@ -101,13 +103,14 @@ const api = {
   // Projecten
   getProjecten: (): Promise<ProjectOverzicht[]> => invoke(IPC_CHANNELS.PROJECTEN_GET_OVERZICHT),
   getProject: (id: number): Promise<ProjectDetail> => invoke(IPC_CHANNELS.PROJECTEN_GET_BY_ID, id),
-  createProject: (input: ProjectInput): Promise<Project> =>
+  createProject: (input: ProjectCreate): Promise<Project> =>
     invoke(IPC_CHANNELS.PROJECTEN_CREATE, input),
   updateProject: (input: ProjectUpdate): Promise<Project> =>
     invoke(IPC_CHANNELS.PROJECTEN_UPDATE, input),
   deleteProject: (id: number): Promise<boolean> => invoke(IPC_CHANNELS.PROJECTEN_DELETE, id),
-  koppelFactuurAanProject: (factuurId: number, projectId: number | null): Promise<boolean> =>
-    invoke(IPC_CHANNELS.PROJECTEN_KOPPEL_FACTUUR, { factuurId, projectId }),
+  koppelAanProject: (input: KoppelProject): Promise<boolean> =>
+    invoke(IPC_CHANNELS.PROJECTEN_KOPPEL, input),
+  getKoppelbaar: (): Promise<Koppelbaar> => invoke(IPC_CHANNELS.PROJECTEN_GET_KOPPELBAAR),
 
   // Facturen
   getFacturen: (): Promise<Factuur[]> => invoke(IPC_CHANNELS.FACTUREN_GET_ALL),

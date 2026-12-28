@@ -237,8 +237,8 @@ export function TransactieForm({ mode, tarieven, projecten, onSuccess, onCancel 
         </div>
 
         {/* Project: alleen bij uitgaven, omzet loopt via facturen */}
-        {isUitgave && (
-          <div className="md:col-span-2">
+        <div className="md:col-span-2">
+          {isUitgave ? (
             <ProjectSelect
               id="t-project"
               projecten={projecten}
@@ -246,8 +246,13 @@ export function TransactieForm({ mode, tarieven, projecten, onSuccess, onCancel 
               {...register('projectId')}
               error={errors.projectId?.message}
             />
-          </div>
-        )}
+          ) : (
+            <p className="text-xs text-gray-500">
+              Project kiezen kan bij een uitgave. De omzet van een project komt uit de gekoppelde
+              facturen.
+            </p>
+          )}
+        </div>
       </div>
 
       {isSubmitted && Object.keys(errors).length > 0 && (

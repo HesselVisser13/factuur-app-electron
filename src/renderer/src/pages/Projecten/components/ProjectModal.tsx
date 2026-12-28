@@ -1,7 +1,7 @@
 // src/renderer/src/pages/Projecten/components/ProjectModal.tsx
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import FocusLock from 'react-focus-lock'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
@@ -10,10 +10,13 @@ import { klantenApi, projectenApi } from '@renderer/api'
 import { FormError } from '@renderer/components/FormError'
 import { useToast } from '@renderer/components/Toast'
 import { useApi } from '@renderer/hooks/useApi'
+import { useLocalStorage } from '@renderer/hooks/useLocalStorage'
 import { inputClasses } from '@renderer/utils/inputClasses'
 import { klantDisplayNaam } from '@shared/klant-utils'
-import { ProjectStatusSchema, type ProjectInput } from '@shared/schemas'
+import { ProjectStatusSchema, type Koppelingen, type ProjectInput } from '@shared/schemas'
 import type { Klant, Project } from '@shared/types'
+
+import { KoppelSectie } from './KoppelSectie'
 
 const ProjectFormSchema = z.object({
   naam: z.string().trim().min(1, 'Naam is verplicht').max(100, 'Max 100 tekens'),
@@ -27,11 +30,17 @@ type ProjectFormValues = z.infer<typeof ProjectFormSchema>
 interface Props {
   project: Project | null
   onClose: () => void
-  onSaved: () => void
+  onSaved: (project: Project) => void
 }
 
 export function ProjectModal({ project, onClose, onSaved }: Props) {
   const toast = useToast()
+  const [toonExcl] = useLocalStorage<boolean>('projecten_toon_excl', true)
+  const [koppelingen, setKoppelingen] = useState<Koppelingen>({
+    factuur: [],
+    offerte: [],
+    uitgave: []
+  })
   const { data: klanten, error: klantenError } = useApi<Klant[]>(() => klantenApi.getAll(), [])
 
   const {
@@ -65,14 +74,15 @@ export function ProjectModal({ project, onClose, onSaved }: Props) {
       klantId: values.klantId ? parseInt(values.klantId, 10) : null
     }
     try {
+      let opgeslagen: Project
       if (project) {
-        await projectenApi.update({ ...input, id: project.id })
+        opgeslagen = await projectenApi.update({ ...input, id: project.id })
         toast.success('Project bijgewerkt')
       } else {
-        await projectenApi.create(input)
+        opgeslagen = await projectenApi.create({ ...input, koppelingen })
         toast.success('Project aangemaakt')
       }
-      onSaved()
+      onSaved(opgeslagen)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Onbekende fout')
     }
@@ -85,7 +95,7 @@ export function ProjectModal({ project, onClose, onSaved }: Props) {
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      <FocusLock returnFocus className="w-full max-w-lg">
+      <FocusLock returnFocus className="w-full max-w-2xl">
         <div
           role="dialog"
           aria-modal="true"
@@ -156,6 +166,11 @@ export function ProjectModal({ project, onClose, onSaved }: Props) {
               />
               <FormError message={errors.omschrijving?.message} />
             </div>
+
+            {/* Bestaand project: koppelen gaat via de secties op de projectpagina */}
+            {!project && (
+              <KoppelSectie value={koppelingen} onChange={setKoppelingen} toonExcl={toonExcl} />
+            )}
 
             <div className="flex justify-end gap-2 pt-4 border-t border-gray-100">
               <button

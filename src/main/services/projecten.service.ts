@@ -2,13 +2,16 @@
 
 import type { Prisma } from '../../generated/prisma/client'
 import { klantDisplayNaam } from '../../shared/klant-utils'
-import type {
-  FactuurStatus,
-  OfferteStatus,
-  ProjectInput,
-  ProjectUpdate
+import {
+  KoppelSoortSchema,
+  type FactuurStatus,
+  type KoppelProject,
+  type OfferteStatus,
+  type ProjectCreate,
+  type ProjectInput,
+  type ProjectUpdate
 } from '../../shared/schemas'
-import type { Project, ProjectDetail, ProjectOverzicht } from '../../shared/types'
+import type { Koppelbaar, Project, ProjectDetail, ProjectOverzicht } from '../../shared/types'
 import { getDatabase } from '../db/client'
 import { log } from '../logger'
 
@@ -35,6 +38,31 @@ function toData(input: ProjectInput) {
     omschrijving: input.omschrijving || null,
     status: input.status,
     klantId: input.klantId ?? null
+  }
+}
+
+/**
+ * Koppelen mag bij elke status: het project is interne administratie en
+ * verandert niets aan de inhoud van een al verstuurde factuur of offerte.
+ */
+async function koppelItems(
+  tx: Prisma.TransactionClient,
+  { soort, ids, projectId }: KoppelProject
+): Promise<void> {
+  const uniek = [...new Set(ids)]
+  const data = { projectId }
+  const where = { id: { in: uniek } }
+
+  const { count } =
+    soort === 'factuur'
+      ? await tx.factuur.updateMany({ where, data })
+      : soort === 'offerte'
+        ? await tx.offerte.updateMany({ where, data })
+        : await tx.transactie.updateMany({ where: { ...where, type: 'uitgave' }, data })
+
+  // Gooien draait de hele transactie terug
+  if (count !== uniek.length) {
+    throw new Error('Een of meer gekozen items bestaan niet meer. Ververs en probeer opnieuw.')
   }
 }
 
@@ -102,10 +130,15 @@ export class ProjectenService {
     }
   }
 
-  async create(input: ProjectInput): Promise<Project> {
-    const row = await getDatabase().project.create({
-      data: toData(input),
-      include: { klant: true }
+  /** Maakt een project aan en koppelt in één transactie de gekozen items. */
+  async create(input: ProjectCreate): Promise<Project> {
+    const row = await getDatabase().$transaction(async (tx) => {
+      const project = await tx.project.create({ data: toData(input), include: { klant: true } })
+      for (const soort of KoppelSoortSchema.options) {
+        const ids = input.koppelingen?.[soort] ?? []
+        if (ids.length > 0) await koppelItems(tx, { soort, ids, projectId: project.id })
+      }
+      return project
     })
     log.info(`[projecten] Aangemaakt: id ${row.id}`)
     return serializeProject(row)
@@ -139,15 +172,63 @@ export class ProjectenService {
     log.info(`[projecten] Verwijderd: id ${id}`)
   }
 
-  /**
-   * Koppelt een factuur aan een project (of ontkoppelt met null).
-   *
-   * Mag bij elke status: het project is interne administratie en verandert
-   * niets aan de inhoud van een al verstuurde factuur.
-   */
-  async koppelFactuur(factuurId: number, projectId: number | null): Promise<void> {
-    await getDatabase().factuur.update({ where: { id: factuurId }, data: { projectId } })
-    log.info(`[projecten] Factuur ${factuurId} → project ${projectId ?? 'geen'}`)
+  /** Koppelt items aan een project, of ontkoppelt ze met projectId null. */
+  async koppel(input: KoppelProject): Promise<void> {
+    await getDatabase().$transaction((tx) => koppelItems(tx, input))
+    log.info(
+      `[projecten] ${input.ids.length}x ${input.soort} → project ${input.projectId ?? 'geen'}`
+    )
+  }
+
+  /** Alle facturen, offertes en uitgaven in compacte vorm, voor de koppellijsten. */
+  async getKoppelbaar(): Promise<Koppelbaar> {
+    const prisma = getDatabase()
+    const project = { select: { naam: true } }
+    const [facturen, offertes, uitgaven] = await Promise.all([
+      prisma.factuur.findMany({ include: { klant: true, project }, orderBy: { datum: 'desc' } }),
+      prisma.offerte.findMany({ include: { klant: true, project }, orderBy: { datum: 'desc' } }),
+      prisma.transactie.findMany({
+        where: { type: 'uitgave' },
+        include: { project },
+        orderBy: { datum: 'desc' }
+      })
+    ])
+
+    return {
+      factuur: facturen.map((f) => ({
+        id: f.id,
+        label: f.factuurNummer,
+        klantNaam: klantDisplayNaam(f.klant),
+        datum: f.datum.toISOString(),
+        status: f.status,
+        totaalExcl: f.totaalExcl,
+        totaalIncl: f.totaalIncl,
+        projectId: f.projectId,
+        projectNaam: f.project?.naam ?? null
+      })),
+      offerte: offertes.map((o) => ({
+        id: o.id,
+        label: o.offerteNummer,
+        klantNaam: klantDisplayNaam(o.klant),
+        datum: o.datum.toISOString(),
+        status: o.status,
+        totaalExcl: o.totaalExcl,
+        totaalIncl: o.totaalIncl,
+        projectId: o.projectId,
+        projectNaam: o.project?.naam ?? null
+      })),
+      uitgave: uitgaven.map((t) => ({
+        id: t.id,
+        label: t.omschrijving,
+        klantNaam: null,
+        datum: t.datum.toISOString(),
+        status: null,
+        totaalExcl: t.bedragExcl,
+        totaalIncl: t.bedragIncl,
+        projectId: t.projectId,
+        projectNaam: t.project?.naam ?? null
+      }))
+    }
   }
 }
 

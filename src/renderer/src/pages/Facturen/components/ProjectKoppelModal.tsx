@@ -38,7 +38,7 @@ export function ProjectKoppelModal({ factuur, onClose, onSaved }: Props) {
   const handleSave = async (): Promise<void> => {
     setSaving(true)
     try {
-      await projectenApi.koppelFactuur(factuur.id, projectId)
+      await projectenApi.koppel({ soort: 'factuur', ids: [factuur.id], projectId })
       toast.success(projectId === null ? 'Koppeling verwijderd' : 'Factuur gekoppeld aan project')
       onSaved()
     } catch (err) {

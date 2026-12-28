@@ -260,6 +260,22 @@ export interface ProjectDetail extends ProjectOverzicht {
   uitgaven: ProjectUitgave[]
 }
 
+/** Compact item voor de koppellijsten. Bedragen in euro's. */
+export interface KoppelbaarItem {
+  id: number
+  /** Factuur-/offertenummer of omschrijving van de uitgave */
+  label: string
+  klantNaam: string | null
+  datum: string
+  status: string | null
+  totaalExcl: number
+  totaalIncl: number
+  projectId: number | null
+  projectNaam: string | null
+}
+
+export type Koppelbaar = Record<KoppelSoort, KoppelbaarItem[]>
+
 // ============================================================
 // Cashflow types
 // ============================================================
@@ -367,7 +383,7 @@ export interface InvesteringResultaat {
 // Offerte
 // ============================================================
 
-import type { OfferteStatus, ProjectStatus } from './schemas'
+import type { KoppelSoort, OfferteStatus, ProjectStatus } from './schemas'
 
 export interface OfferteRegel {
   id: number

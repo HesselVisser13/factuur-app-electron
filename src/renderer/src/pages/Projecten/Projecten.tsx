@@ -2,6 +2,7 @@
 
 import { FolderKanban, Plus } from 'lucide-react'
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 
 import { projectenApi } from '@renderer/api'
 import { BtwToggle } from '@renderer/components/BtwToggle'
@@ -15,6 +16,7 @@ import { ProjectenTabel } from './components/ProjectenTabel'
 import { ProjectModal } from './components/ProjectModal'
 
 export function Projecten() {
+  const navigate = useNavigate()
   const [toonExcl, setToonExcl] = useLocalStorage<boolean>('projecten_toon_excl', true)
   const [modalOpen, setModalOpen] = useState(false)
 
@@ -71,10 +73,7 @@ export function Projecten() {
         <ProjectModal
           project={null}
           onClose={() => setModalOpen(false)}
-          onSaved={() => {
-            setModalOpen(false)
-            refetch()
-          }}
+          onSaved={(project) => navigate(`/projecten/${project.id}`)}
         />
       )}
     </div>

@@ -4,11 +4,7 @@ import { ipcMain } from 'electron'
 import { z } from 'zod'
 
 import { IPC_CHANNELS } from '../../shared/ipc-channels'
-import {
-  KoppelFactuurProjectSchema,
-  ProjectInputSchema,
-  ProjectUpdateSchema
-} from '../../shared/schemas'
+import { KoppelProjectSchema, ProjectCreateSchema, ProjectUpdateSchema } from '../../shared/schemas'
 import { projectenService } from '../services/projecten.service'
 
 import { createHandler, validate } from './helpers'
@@ -32,7 +28,7 @@ export function registerProjectenHandlers(): void {
   ipcMain.handle(
     IPC_CHANNELS.PROJECTEN_CREATE,
     createHandler(async (_event, data: unknown) => {
-      const validated = validate(ProjectInputSchema, data)
+      const validated = validate(ProjectCreateSchema, data)
       return projectenService.create(validated)
     })
   )
@@ -55,11 +51,18 @@ export function registerProjectenHandlers(): void {
   )
 
   ipcMain.handle(
-    IPC_CHANNELS.PROJECTEN_KOPPEL_FACTUUR,
+    IPC_CHANNELS.PROJECTEN_KOPPEL,
     createHandler(async (_event, data: unknown) => {
-      const { factuurId, projectId } = validate(KoppelFactuurProjectSchema, data)
-      await projectenService.koppelFactuur(factuurId, projectId)
+      const validated = validate(KoppelProjectSchema, data)
+      await projectenService.koppel(validated)
       return true
+    })
+  )
+
+  ipcMain.handle(
+    IPC_CHANNELS.PROJECTEN_GET_KOPPELBAAR,
+    createHandler(async () => {
+      return projectenService.getKoppelbaar()
     })
   )
 }

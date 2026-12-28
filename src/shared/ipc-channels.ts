@@ -33,7 +33,8 @@ export const IPC_CHANNELS = {
   PROJECTEN_CREATE: 'projecten:create',
   PROJECTEN_UPDATE: 'projecten:update',
   PROJECTEN_DELETE: 'projecten:delete',
-  PROJECTEN_KOPPEL_FACTUUR: 'projecten:koppelFactuur',
+  PROJECTEN_KOPPEL: 'projecten:koppel',
+  PROJECTEN_GET_KOPPELBAAR: 'projecten:getKoppelbaar',
 
   // Facturen
   FACTUREN_GET_ALL: 'facturen:getAll',

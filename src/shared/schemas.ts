@@ -199,9 +199,27 @@ export const ProjectUpdateSchema = ProjectInputSchema.extend({
   id: z.number().int().positive()
 })
 
-export const KoppelFactuurProjectSchema = z.object({
-  factuurId: z.number().int().positive(),
+/** Wat aan een project kan hangen. "uitgave" = transactie van type uitgave. */
+export const KoppelSoortSchema = z.enum(['factuur', 'offerte', 'uitgave'])
+export type KoppelSoort = z.infer<typeof KoppelSoortSchema>
+
+const idLijstSchema = z.array(z.number().int().positive()).max(5000)
+
+/** Koppelt items aan een project; projectId null = ontkoppelen. */
+export const KoppelProjectSchema = z.object({
+  soort: KoppelSoortSchema,
+  ids: idLijstSchema.min(1, 'Kies minstens één item'),
   projectId: z.number().int().positive().nullable()
+})
+
+export const KoppelingenSchema = z.object({
+  factuur: idLijstSchema,
+  offerte: idLijstSchema,
+  uitgave: idLijstSchema
+})
+
+export const ProjectCreateSchema = ProjectInputSchema.extend({
+  koppelingen: KoppelingenSchema.optional()
 })
 
 // ============================================================
@@ -395,6 +413,9 @@ export type TransactieInput = z.infer<typeof TransactieInputSchema>
 export type TransactieUpdate = z.infer<typeof TransactieUpdateSchema>
 export type ProjectInput = z.infer<typeof ProjectInputSchema>
 export type ProjectUpdate = z.infer<typeof ProjectUpdateSchema>
+export type ProjectCreate = z.infer<typeof ProjectCreateSchema>
+export type KoppelProject = z.infer<typeof KoppelProjectSchema>
+export type Koppelingen = z.infer<typeof KoppelingenSchema>
 export type Periode = z.infer<typeof PeriodeSchema>
 export type Kwartaal = z.infer<typeof KwartaalSchema>
 export type KlantInput = z.infer<typeof KlantInputSchema>
