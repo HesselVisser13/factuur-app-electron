@@ -12,14 +12,13 @@ import { useApi } from '@renderer/hooks/useApi'
 import { useLocalStorage } from '@renderer/hooks/useLocalStorage'
 import type { ProjectOverzicht } from '@shared/types'
 
+import { NieuwProjectModal } from './components/NieuwProjectModal'
 import { ProjectenTabel } from './components/ProjectenTabel'
-import { ProjectModal } from './components/ProjectModal'
 
 export function Projecten() {
   const navigate = useNavigate()
   const [toonExcl, setToonExcl] = useLocalStorage<boolean>('projecten_toon_excl', true)
   const [modalOpen, setModalOpen] = useState(false)
-  const [bewerkProject, setBewerkProject] = useState<ProjectOverzicht | null>(null)
 
   const {
     data: projecten,
@@ -62,7 +61,7 @@ export function Projecten() {
 
       {!error && projecten && projecten.length > 0 && (
         <>
-          <ProjectenTabel projecten={projecten} toonExcl={toonExcl} onEdit={setBewerkProject} />
+          <ProjectenTabel projecten={projecten} toonExcl={toonExcl} />
           <p className="text-xs text-gray-500">
             Omzet telt verstuurde en betaalde facturen. Openstaand is het deel daarvan dat nog niet
             betaald is.
@@ -71,21 +70,9 @@ export function Projecten() {
       )}
 
       {modalOpen && (
-        <ProjectModal
-          project={null}
+        <NieuwProjectModal
           onClose={() => setModalOpen(false)}
           onSaved={(project) => navigate(`/projecten/${project.id}`)}
-        />
-      )}
-
-      {bewerkProject && (
-        <ProjectModal
-          project={bewerkProject}
-          onClose={() => setBewerkProject(null)}
-          onSaved={() => {
-            setBewerkProject(null)
-            refetch()
-          }}
         />
       )}
     </div>

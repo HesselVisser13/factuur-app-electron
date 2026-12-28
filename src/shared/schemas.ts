@@ -194,10 +194,6 @@ export const ProjectInputSchema = z.object({
   status: ProjectStatusSchema
 })
 
-export const ProjectUpdateSchema = ProjectInputSchema.extend({
-  id: z.number().int().positive()
-})
-
 /** Wat aan een project kan hangen. "uitgave" = transactie van type uitgave. */
 export const KoppelSoortSchema = z.enum(['factuur', 'offerte', 'uitgave'])
 export type KoppelSoort = z.infer<typeof KoppelSoortSchema>
@@ -219,6 +215,11 @@ export const KoppelingenSchema = z.object({
 
 export const ProjectCreateSchema = ProjectInputSchema.extend({
   koppelingen: KoppelingenSchema.optional()
+})
+
+/** koppelingen = de volledige gewenste lijst; weglaten laat koppelingen ongemoeid. */
+export const ProjectUpdateSchema = ProjectCreateSchema.extend({
+  id: z.number().int().positive()
 })
 
 // ============================================================

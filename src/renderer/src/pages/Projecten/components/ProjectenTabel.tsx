@@ -1,7 +1,7 @@
 // src/renderer/src/pages/Projecten/components/ProjectenTabel.tsx
 
 import { Pencil } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 import { formatCents, type Cents } from '@renderer/utils/money'
 import type { ProjectBedrag, ProjectOverzicht } from '@shared/types'
@@ -11,10 +11,10 @@ import { ProjectStatusBadge } from './ProjectStatusBadge'
 interface Props {
   projecten: ProjectOverzicht[]
   toonExcl: boolean
-  onEdit: (project: ProjectOverzicht) => void
 }
 
-export function ProjectenTabel({ projecten, toonExcl, onEdit }: Props) {
+export function ProjectenTabel({ projecten, toonExcl }: Props) {
+  const navigate = useNavigate()
   const cents = (b: ProjectBedrag): number => (toonExcl ? b.excl : b.incl)
   const bedrag = (b: ProjectBedrag): string => formatCents(cents(b) as Cents)
 
@@ -40,7 +40,15 @@ export function ProjectenTabel({ projecten, toonExcl, onEdit }: Props) {
         </thead>
         <tbody>
           {projecten.map((p) => (
-            <tr key={p.id} className="border-t border-gray-100 hover:bg-gray-50">
+            <tr
+              key={p.id}
+              onClick={(e) => {
+                // Links en knoppen in de rij regelen hun eigen klik
+                if ((e.target as HTMLElement).closest('a, button')) return
+                navigate(`/projecten/${p.id}`)
+              }}
+              className="border-t border-gray-100 hover:bg-gray-50 cursor-pointer"
+            >
               <td className="px-4 py-3 font-medium">
                 <Link to={`/projecten/${p.id}`} className="text-blue-600 hover:underline">
                   {p.naam}
@@ -62,15 +70,14 @@ export function ProjectenTabel({ projecten, toonExcl, onEdit }: Props) {
                 {bedrag(p.resultaat.winst)}
               </td>
               <td className="px-4 py-2 text-right">
-                <button
-                  type="button"
-                  onClick={() => onEdit(p)}
+                <Link
+                  to={`/projecten/${p.id}?bewerken=1`}
                   aria-label={`Bewerk ${p.naam}`}
                   className="px-3 py-1.5 rounded-lg text-sm font-medium text-blue-600 hover:bg-blue-50 inline-flex items-center gap-2"
                 >
                   <Pencil className="w-4 h-4" aria-hidden="true" />
                   Bewerken
-                </button>
+                </Link>
               </td>
             </tr>
           ))}

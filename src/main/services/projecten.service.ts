@@ -5,6 +5,7 @@ import { klantDisplayNaam } from '../../shared/klant-utils'
 import {
   KoppelSoortSchema,
   type FactuurStatus,
+  type Koppelingen,
   type KoppelProject,
   type OfferteStatus,
   type ProjectCreate,
@@ -58,6 +59,17 @@ async function koppelItems(
   // Gooien draait de hele transactie terug
   if (count !== uniek.length) {
     throw new Error('Een of meer gekozen items bestaan niet meer. Ververs en probeer opnieuw.')
+  }
+}
+
+async function koppelAlles(
+  tx: Prisma.TransactionClient,
+  projectId: number,
+  koppelingen: Koppelingen
+): Promise<void> {
+  for (const soort of KoppelSoortSchema.options) {
+    const ids = koppelingen[soort]
+    if (ids.length > 0) await koppelItems(tx, { soort, ids, projectId })
   }
 }
 
@@ -127,20 +139,29 @@ export class ProjectenService {
   async create(input: ProjectCreate): Promise<Project> {
     const row = await getDatabase().$transaction(async (tx) => {
       const project = await tx.project.create({ data: toData(input) })
-      for (const soort of KoppelSoortSchema.options) {
-        const ids = input.koppelingen?.[soort] ?? []
-        if (ids.length > 0) await koppelItems(tx, { soort, ids, projectId: project.id })
-      }
+      if (input.koppelingen) await koppelAlles(tx, project.id, input.koppelingen)
       return project
     })
     log.info(`[projecten] Aangemaakt: id ${row.id}`)
     return serializeProject(row)
   }
 
+  /** Werkt een project bij; met koppelingen worden niet-genoemde items ontkoppeld. */
   async update(input: ProjectUpdate): Promise<Project> {
-    const row = await getDatabase().project.update({
-      where: { id: input.id },
-      data: toData(input)
+    const { id, koppelingen } = input
+    const row = await getDatabase().$transaction(async (tx) => {
+      const project = await tx.project.update({ where: { id }, data: toData(input) })
+      if (koppelingen) {
+        const los = (ids: number[]) => ({
+          where: { projectId: id, id: { notIn: ids } },
+          data: { projectId: null }
+        })
+        await tx.factuur.updateMany(los(koppelingen.factuur))
+        await tx.offerte.updateMany(los(koppelingen.offerte))
+        await tx.transactie.updateMany(los(koppelingen.uitgave))
+        await koppelAlles(tx, id, koppelingen)
+      }
+      return project
     })
     log.info(`[projecten] Bijgewerkt: id ${row.id}`)
     return serializeProject(row)

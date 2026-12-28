@@ -14,6 +14,8 @@ interface Props {
   value: Koppelingen
   onChange: (value: Koppelingen) => void
   toonExcl: boolean
+  /** Bij bewerken: items van dit project staan bovenaan en zijn uit te vinken */
+  huidigProjectId?: number
 }
 
 const TABS: { soort: KoppelSoort; label: string }[] = [
@@ -22,9 +24,9 @@ const TABS: { soort: KoppelSoort; label: string }[] = [
   { soort: 'offerte', label: 'Offertes' }
 ]
 
-/** Inklapbaar onderdeel om bij het aanmaken alvast items te koppelen. */
-export function KoppelSectie({ value, onChange, toonExcl }: Props) {
-  const [open, setOpen] = useState(false)
+/** Inklapbaar onderdeel van het projectformulier om items te koppelen. */
+export function KoppelSectie({ value, onChange, toonExcl, huidigProjectId }: Props) {
+  const [open, setOpen] = useState(huidigProjectId !== undefined)
   const [soort, setSoort] = useState<KoppelSoort>('factuur')
   const {
     data: koppelbaar,
@@ -77,6 +79,7 @@ export function KoppelSectie({ value, onChange, toonExcl }: Props) {
               key={soort}
               soort={soort}
               items={koppelbaar[soort]}
+              huidigProjectId={huidigProjectId}
               geselecteerd={value[soort]}
               onChange={(ids) => onChange({ ...value, [soort]: ids })}
               toonExcl={toonExcl}

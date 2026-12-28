@@ -16,6 +16,8 @@ interface Props {
   geselecteerd: number[]
   onChange: (ids: number[]) => void
   toonExcl: boolean
+  /** Items van dit project gelden als vrij en staan bovenaan */
+  huidigProjectId?: number
 }
 
 const PLACEHOLDERS: Record<KoppelSoort, string> = {
@@ -32,12 +34,24 @@ function statusLabel(soort: KoppelSoort, status: string | null): string | null {
 }
 
 /** Doorzoekbare lijst met vinkjes om facturen, offertes of uitgaven te kiezen. */
-export function KoppelKiezer({ soort, items, geselecteerd, onChange, toonExcl }: Props) {
+export function KoppelKiezer({
+  soort,
+  items,
+  geselecteerd,
+  onChange,
+  toonExcl,
+  huidigProjectId
+}: Props) {
   const [zoek, setZoek] = useState('')
   const [toonAndere, setToonAndere] = useState(false)
 
-  const aantalAndere = items.filter((i) => i.projectId !== null).length
-  const beschikbaar = toonAndere ? items : items.filter((i) => i.projectId === null)
+  const isHuidig = (i: KoppelbaarItem): boolean =>
+    huidigProjectId !== undefined && i.projectId === huidigProjectId
+  const isVrij = (i: KoppelbaarItem): boolean => i.projectId === null || isHuidig(i)
+
+  const gesorteerd = [...items.filter(isHuidig), ...items.filter((i) => !isHuidig(i))]
+  const beschikbaar = toonAndere ? gesorteerd : gesorteerd.filter(isVrij)
+  const aantalAndere = items.filter((i) => !isVrij(i)).length
   const zichtbaar = filterKoppelbaar(beschikbaar, zoek)
 
   const toggle = (id: number): void =>
@@ -49,7 +63,7 @@ export function KoppelKiezer({ soort, items, geselecteerd, onChange, toonExcl }:
   const toggleAndere = (tonen: boolean): void => {
     setToonAndere(tonen)
     if (!tonen) {
-      const vrij = new Set(items.filter((i) => i.projectId === null).map((i) => i.id))
+      const vrij = new Set(items.filter(isVrij).map((i) => i.id))
       onChange(geselecteerd.filter((id) => vrij.has(id)))
     }
   }
@@ -94,7 +108,7 @@ export function KoppelKiezer({ soort, items, geselecteerd, onChange, toonExcl }:
             formatDate(item.datum),
             item.klantNaam,
             statusLabel(soort, item.status),
-            item.projectNaam && `nu bij: ${item.projectNaam}`
+            !isVrij(item) && `nu bij: ${item.projectNaam}`
           ].filter(Boolean)
           return (
             <label
