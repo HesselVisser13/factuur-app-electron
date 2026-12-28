@@ -1,47 +1,29 @@
 // scripts/create-seed.mjs
-import { DatabaseSync } from 'node:sqlite'
-import fs from 'fs'
+// Bouwt seed.db (de startdatabase voor nieuwe installaties) vanaf nul op.
+// Gebruikt bewust geen dev.db, zodat er geen eigen gegevens in kunnen belanden.
 
-const devDb = 'dev.db'
-const seedDb = 'seed.db'
+import fs from 'node:fs'
 
-if (!fs.existsSync(devDb)) {
-  console.error('❌ dev.db niet gevonden')
-  process.exit(1)
-}
+import { bouwSeed, controleerSeed, SEED_PATH } from './seed-db.mjs'
 
-fs.copyFileSync(devDb, seedDb)
-console.log('✅ dev.db gekopieerd naar seed.db')
+const tijdelijk = SEED_PATH.replace(/\.db$/, '.tmp.db')
 
-const db = new DatabaseSync(seedDb)
+fs.rmSync(tijdelijk, { force: true })
+// Een oude seed.db mag niet blijven staan als het bouwen mislukt
+fs.rmSync(SEED_PATH, { force: true })
 
 try {
-  db.exec(`
-    -- Verwijder alle gebruikersdata
-    DELETE FROM FactuurRegel;
-    DELETE FROM Factuur;
-    DELETE FROM Transactie;
-    DELETE FROM Klant;
-    DELETE FROM BtwSyncLog;
+  bouwSeed(tijdelijk)
 
-    -- Reset gebruikers-instellingen (lege defaults)
-    UPDATE Instelling SET value = '' WHERE key IN (
-      'bedrijfsnaam', 'kvk_nummer', 'btw_nummer', 'iban',
-      'adres', 'telefoon', 'email'
-    );
+  const problemen = controleerSeed(tijdelijk)
+  if (problemen.length > 0) {
+    throw new Error(`seed.db is niet schoon:\n - ${problemen.join('\n - ')}`)
+  }
 
-    -- Reset auto-increment counters
-    DELETE FROM sqlite_sequence WHERE name IN (
-      'Factuur', 'FactuurRegel', 'Transactie', 'Klant', 'BtwSyncLog'
-    );
-
-    VACUUM;
-  `)
-  console.log('✅ Testdata verwijderd, instellingen leeggemaakt')
-  console.log('   ✓ BtwTarief behouden')
-  console.log('   ✓ betaaltermijn_dagen en is_starter behouden')
-} finally {
-  db.close()
+  fs.renameSync(tijdelijk, SEED_PATH)
+  console.log('✅ seed.db opgebouwd uit migraties en standaardwaarden')
+} catch (err) {
+  fs.rmSync(tijdelijk, { force: true })
+  console.error(`❌ ${err.message}`)
+  process.exitCode = 1
 }
-
-console.log('🎉 seed.db is klaar')

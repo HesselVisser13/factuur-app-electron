@@ -75,5 +75,10 @@ export default defineConfig(
       ]
     }
   },
+  {
+    // Gewone JavaScript: returntypes zijn hier niet te noteren
+    files: ['scripts/**/*.mjs'],
+    rules: { '@typescript-eslint/explicit-function-return-type': 'off' }
+  },
   eslintConfigPrettier
 )
