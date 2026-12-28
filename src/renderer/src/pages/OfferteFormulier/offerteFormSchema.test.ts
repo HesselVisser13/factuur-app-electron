@@ -6,6 +6,7 @@ import { OfferteFormSchema, type OfferteFormValues } from './offerteFormSchema'
 
 const validInput: OfferteFormValues = {
   klantId: 1,
+  projectId: null,
   datum: '2026-06-01',
   geldigTot: '2026-06-30',
   referentie: '',

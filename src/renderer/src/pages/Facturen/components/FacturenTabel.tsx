@@ -29,6 +29,7 @@ interface Props {
   onPdfPreview: (f: Factuur) => void
   onMail: (f: Factuur) => void
   onShowMailHistory: (f: Factuur) => void
+  onKoppelProject: (f: Factuur) => void
   onAddNew?: () => void
 }
 
@@ -69,6 +70,7 @@ export function FacturenTabel({
   onPdfPreview,
   onMail,
   onShowMailHistory,
+  onKoppelProject,
   onAddNew
 }: Props) {
   const busyIds = new Set<number>()
@@ -95,6 +97,7 @@ export function FacturenTabel({
       onPdfPreview={() => onPdfPreview(f)}
       onMail={() => onMail(f)}
       onShowMailHistory={() => onShowMailHistory(f)}
+      onKoppelProject={() => onKoppelProject(f)}
     />
   )
 

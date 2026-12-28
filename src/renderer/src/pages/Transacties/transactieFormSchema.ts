@@ -18,7 +18,8 @@ export const TransactieFormSchema = z.object({
     .min(1, 'Kies een BTW-tarief')
     .refine((v) => /^\d+$/.test(v), 'Ongeldig'),
   datum: z.string().min(1, 'Datum is verplicht').refine(isGeldigeDatumString, 'Ongeldige datum'),
-  categorie: z.string().trim().max(100, 'Max 100 tekens')
+  categorie: z.string().trim().max(100, 'Max 100 tekens'),
+  projectId: z.string()
 })
 
 export type TransactieFormValues = z.infer<typeof TransactieFormSchema>

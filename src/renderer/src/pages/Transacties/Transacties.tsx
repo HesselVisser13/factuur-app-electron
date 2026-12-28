@@ -5,13 +5,13 @@ import { useState } from 'react'
 import { Plus, Receipt, X } from 'lucide-react'
 
 // Aliased imports
-import { btwTarievenApi, transactiesApi } from '@renderer/api'
+import { btwTarievenApi, projectenApi, transactiesApi } from '@renderer/api'
 import { useConfirm } from '@renderer/components/ConfirmDialog'
 import { ErrorMessage } from '@renderer/components/ErrorMessage'
 import { useToast } from '@renderer/components/Toast'
 import { useApi } from '@renderer/hooks/useApi'
 import { useLocalStorage } from '@renderer/hooks/useLocalStorage'
-import type { BtwTarief, Transactie } from '@shared/types'
+import type { BtwTarief, ProjectOverzicht, Transactie } from '@shared/types'
 
 // Relatief
 import { TransactieFilters } from './components/TransactieFilters'
@@ -46,6 +46,11 @@ export function Transacties() {
   } = useApi<Transactie[]>(() => transactiesApi.list(van, tot), [van, tot])
 
   const { data: tarieven } = useApi<BtwTarief[]>(() => btwTarievenApi.getActief(), [])
+
+  const { data: projecten, error: projectenError } = useApi<ProjectOverzicht[]>(
+    () => projectenApi.getOverzicht(),
+    []
+  )
 
   const updateFilter = (key: 'van' | 'tot', value: string): void => {
     if (key === 'van') setVan(value)
@@ -124,11 +129,14 @@ export function Transacties() {
         </button>
       </div>
 
-      {formIsOpen && tarieven && (
+      {projectenError && <ErrorMessage message={projectenError} />}
+
+      {formIsOpen && tarieven && projecten && (
         <TransactieForm
           key={formState.mode === 'edit' ? `edit-${formState.transactie.id}` : 'create'}
           mode={formState}
           tarieven={tarieven}
+          projecten={projecten}
           onSuccess={handleFormSuccess}
           onCancel={handleCloseForm}
         />

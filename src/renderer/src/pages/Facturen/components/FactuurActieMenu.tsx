@@ -10,6 +10,7 @@ import {
   Check,
   Eye,
   FilePenLine,
+  FolderKanban,
   History,
   Mail,
   Save,
@@ -31,6 +32,7 @@ interface Props {
   onPdfPreview: () => void
   onMail: () => void
   onShowMailHistory: () => void
+  onKoppelProject: () => void
 }
 
 interface MenuItem {
@@ -59,7 +61,8 @@ export function FactuurActieMenu({
   onPdfSaveAs,
   onPdfPreview,
   onMail,
-  onShowMailHistory
+  onShowMailHistory,
+  onKoppelProject
 }: Props) {
   const [open, setOpen] = useState(false)
   const [position, setPosition] = useState<Position | null>(null)
@@ -71,7 +74,7 @@ export function FactuurActieMenu({
     if (!open || !buttonRef.current) return
 
     const rect = buttonRef.current.getBoundingClientRect()
-    const estimatedMenuHeight = 280 // ruwe schatting voor flip-detect
+    const estimatedMenuHeight = 350 // ruwe schatting voor flip-detect
 
     let top = rect.bottom + MENU_OFFSET
     let left = rect.right - MENU_WIDTH
@@ -121,6 +124,7 @@ export function FactuurActieMenu({
   }, [open])
 
   const pdfItems: MenuItem[] = [
+    { label: 'Project koppelen', icon: FolderKanban, action: onKoppelProject },
     { label: 'Mailen', icon: Mail, action: onMail, divider: true },
     { label: 'Mail-geschiedenis', icon: History, action: onShowMailHistory },
     { label: 'Voorbeeld', icon: Eye, action: onPdfPreview },

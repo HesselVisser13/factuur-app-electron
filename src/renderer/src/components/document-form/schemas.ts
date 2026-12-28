@@ -75,6 +75,7 @@ export const documentBaseFields = {
     .positive('Kies een klant')
     .nullable()
     .refine((v) => v !== null, { message: 'Kies een klant' }),
+  projectId: z.number().int().positive().nullable(),
   datum: datumString,
   referentie: z.string().trim().max(100, 'Max 100 tekens'),
   opmerkingen: z.string().trim().max(1000, 'Max 1000 tekens'),

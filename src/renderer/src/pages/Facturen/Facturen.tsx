@@ -17,6 +17,7 @@ import { FacturenStats } from './components/FacturenStats'
 import { FacturenTabel } from './components/FacturenTabel'
 import { MailVersturenModal } from './components/MailVersturenModal'
 import { MailGeschiedenisModal } from './components/MailGeschiedenisModal'
+import { ProjectKoppelModal } from './components/ProjectKoppelModal'
 
 const STORAGE_KEYS = {
   zoek: 'facturen_zoek',
@@ -39,6 +40,8 @@ export function Facturen() {
 
   const [mailFactuur, setMailFactuur] = useState<Factuur | null>(null)
   const [mailHistoryFactuur, setMailHistoryFactuur] = useState<Factuur | null>(null)
+
+  const [koppelFactuur, setKoppelFactuur] = useState<Factuur | null>(null)
 
   /** Sequence ref voor race-safe load() */
   const loadSeqRef = useRef(0)
@@ -208,6 +211,7 @@ export function Facturen() {
         onPdfPreview={setPreviewFactuur}
         onMail={setMailFactuur}
         onShowMailHistory={setMailHistoryFactuur}
+        onKoppelProject={setKoppelFactuur}
         onAddNew={() => navigate('/facturen/nieuw')}
       />
 
@@ -238,6 +242,17 @@ export function Facturen() {
           onClose={() => setMailFactuur(null)}
           onSuccess={() => {
             setMailFactuur(null)
+            void load()
+          }}
+        />
+      )}
+
+      {koppelFactuur && (
+        <ProjectKoppelModal
+          factuur={koppelFactuur}
+          onClose={() => setKoppelFactuur(null)}
+          onSaved={() => {
+            setKoppelFactuur(null)
             void load()
           }}
         />
